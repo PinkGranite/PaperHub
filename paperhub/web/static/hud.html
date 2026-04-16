@@ -70,7 +70,20 @@
   .notes-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
   .notes-tab { padding: 6px 12px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--text-secondary); }
   .notes-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-  .notes-content { background: #fafafa; border: 1px solid var(--border); border-radius: 4px; padding: 12px; font-size: 13px; line-height: 1.6; min-height: 200px; white-space: pre-wrap; }
+  .notes-content { background: #fafafa; border: 1px solid var(--border); border-radius: 4px; padding: 12px; font-size: 13px; line-height: 1.6; min-height: 200px; }
+  .notes-content h1 { font-size: 20px; margin: 16px 0 8px 0; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .notes-content h2 { font-size: 17px; margin: 14px 0 6px 0; }
+  .notes-content h3 { font-size: 15px; margin: 12px 0 4px 0; }
+  .notes-content h4 { font-size: 14px; margin: 10px 0 4px 0; }
+  .notes-content p { margin: 8px 0; }
+  .notes-content blockquote { border-left: 3px solid var(--accent); padding-left: 12px; margin: 8px 0; color: var(--text-secondary); }
+  .notes-content pre { background: #f0f0f0; padding: 12px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+  .notes-content code { background: #f0f0f0; padding: 2px 5px; border-radius: 3px; font-size: 12px; }
+  .notes-content pre code { background: none; padding: 0; }
+  .notes-content ul { margin: 8px 0; padding-left: 24px; }
+  .notes-content li { margin: 4px 0; }
+  .notes-content hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .notes-content a { color: var(--accent); }
   .notes-actions { margin-top: 8px; display: flex; gap: 8px; }
   .btn { padding: 6px 14px; border-radius: 4px; font-size: 12px; cursor: pointer; border: none; }
   .btn-primary { background: var(--accent); color: white; }
@@ -375,12 +388,48 @@ async function loadNote(filename) {
   }
 }
 
+// Simple markdown to HTML renderer
+function renderMarkdown(text) {
+  if (!text) return "";
+  // Escape HTML first
+  let html = escapeHtml(text);
+  // Code blocks (must be before inline code)
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>');
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Headers
+  html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  // Bold and italic
+  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // Blockquotes
+  html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+  // Horizontal rules
+  html = html.replace(/^---$/gm, '<hr>');
+  // Unordered lists
+  html = html.replace(/^[-*] (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+  // Ordered lists
+  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  // Links
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  // Paragraphs - wrap lines not already wrapped
+  html = html.replace(/^(?!<[a-z]|$)(.+)$/gm, '<p>$1</p>');
+  // Clean up empty paragraphs
+  html = html.replace(/<p><\/p>/g, '');
+  return html;
+}
+
 function renderNoteContent(content, editing) {
   const container = document.getElementById("notes-content");
   if (editing) {
     container.innerHTML = `<textarea class="notes-editor" id="note-editor">${escapeHtml(content)}</textarea>`;
   } else {
-    container.innerHTML = escapeHtml(content) || "<em style='color:#999'>No content yet.</em>";
+    container.innerHTML = renderMarkdown(content) || "<em style='color:#999'>No content yet.</em>";
   }
   document.getElementById("edit-note-btn").style.display = editing ? "none" : "";
   document.getElementById("save-note-btn").style.display = editing ? "" : "none";
