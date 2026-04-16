@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperHub HUD</title>
+<style>
+  /* Three-column layout */
+  :root {
+    --sidebar-width: 220px;
+    --detail-min: 400px;
+    --list-min: 300px;
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --border: #e0e0e0;
+    --accent: #1565c0;
+    --text: #212121;
+    --text-secondary: #757575;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  #app { display: flex; flex: 1; overflow: hidden; height: 100vh; }
+
+  /* Header */
+  #header { background: var(--accent); color: white; padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
+  #header h1 { font-size: 16px; font-weight: 600; }
+  #header .subtitle { font-size: 12px; opacity: 0.8; }
+
+  /* Sidebar */
+  #sidebar { width: var(--sidebar-width); min-width: var(--sidebar-width); background: var(--bg); border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+  .sidebar-section { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sidebar-section h3 { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; letter-spacing: 0.5px; }
+  .sidebar-item { padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .sidebar-item:hover { background: var(--border); }
+  .sidebar-item.active { background: #e3f2fd; color: var(--accent); }
+  .sidebar-item .count { margin-left: auto; font-size: 11px; color: var(--text-secondary); }
+
+  /* Search */
+  #search-box { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  #search-input { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; outline: none; }
+  #search-input:focus { border-color: var(--accent); }
+
+  /* Paper List */
+  #paper-list { flex: 1; min-width: var(--list-min); overflow-y: auto; border-right: 1px solid var(--border); }
+  .paper-card { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .paper-card:hover { background: var(--bg); }
+  .paper-card.selected { background: #e3f2fd; border-left: 3px solid var(--accent); }
+  .paper-card-title { font-weight: 600; font-size: 13px; line-height: 1.3; margin-bottom: 4px; }
+  .paper-card-meta { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+  .paper-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag-chip { background: #e3f2fd; color: var(--accent); font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+  .tag-chip.hydrated { background: #e8f5e9; color: #2e7d32; }
+  .tag-chip.remote { background: #fff8e1; color: #f57f17; }
+
+  /* Detail Panel */
+  #detail { flex: 1; min-width: var(--detail-min); overflow-y: auto; padding: 20px 24px; }
+  .detail-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-secondary); font-size: 14px; }
+  .detail-title { font-size: 18px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+  .detail-meta { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+  .detail-section { margin-bottom: 20px; }
+  .detail-section h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; letter-spacing: 0.5px; }
+  .detail-abstract { font-size: 13px; line-height: 1.6; color: #424242; }
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .detail-tag { background: #e3f2fd; color: var(--accent); font-size: 12px; padding: 3px 8px; border-radius: 4px; display: flex; align-items: center; gap: 4px; }
+  .detail-tag .remove { cursor: pointer; font-weight: bold; opacity: 0.6; }
+  .detail-tag .remove:hover { opacity: 1; }
+  #add-tag-input { border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; font-size: 12px; width: 100px; }
+
+  /* Notes Tabs */
+  .notes-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .notes-tab { padding: 6px 12px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--text-secondary); }
+  .notes-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .notes-content { background: #fafafa; border: 1px solid var(--border); border-radius: 4px; padding: 12px; font-size: 13px; line-height: 1.6; min-height: 200px; white-space: pre-wrap; }
+  .notes-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .btn { padding: 6px 14px; border-radius: 4px; font-size: 12px; cursor: pointer; border: none; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  textarea.notes-editor { width: 100%; min-height: 200px; font-family: monospace; font-size: 13px; padding: 12px; border: 1px solid var(--border); border-radius: 4px; resize: vertical; }
+
+  /* PDF Button */
+  .pdf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--accent); color: white; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .pdf-btn:disabled { background: #bdbdbd; cursor: not-allowed; }
+
+  /* Status badge */
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 12px; }
+  .status-unread { background: #fff8e1; color: #f57f17; }
+  .status-reading { background: #e3f2fd; color: var(--accent); }
+  .status-read { background: #e8f5e9; color: #2e7d32; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #323232; color: white; border-radius: 4px; font-size: 13px; display: none; z-index: 1000; }
+  #toast.success { background: #2e7d32; }
+  #toast.error { background: #c62828; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>PaperHub HUD</h1>
+  <span class="subtitle" id="workspace-name"></span>
+</div>
+
+<div id="app">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div id="search-box">
+      <input type="text" id="search-input" placeholder="Search papers...">
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Projects</h3>
+      <div id="projects-list"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Reading Status</h3>
+      <div id="status-list">
+        <div class="sidebar-item" data-filter="status" data-value="inbox">
+          <span>📥 Inbox</span>
+        </div>
+        <div class="sidebar-item" data-filter="status" data-value="reading">
+          <span>📖 Reading</span>
+        </div>
+        <div class="sidebar-item" data-filter="status" data-value="read">
+          <span>✅ Read</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Tags</h3>
+      <div id="tags-list"></div>
+    </div>
+  </div>
+
+  <!-- Paper List -->
+  <div id="paper-list"></div>
+
+  <!-- Detail Panel -->
+  <div id="detail">
+    <div class="detail-empty">← Select a paper to view details</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// State
+let papers = [];
+let projects = [];
+let allTags = [];
+let selectedPaper = null;
+let activeFilter = { type: null, value: null };
+let searchQuery = "";
+let editingNote = null;
+
+// API helpers
+const API = "";
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  if (body) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+// Init
+async function init() {
+  const [pdata, prdata, wdata] = await Promise.all([
+    api("GET", "/api/papers"),
+    api("GET", "/api/projects"),
+    api("GET", "/api/workspace/info"),
+  ]);
+  papers = pdata.papers || [];
+  projects = prdata.projects || [];
+  document.getElementById("workspace-name").textContent = wdata.workspace_name || "";
+
+  // Collect all tags
+  const tagSet = new Set();
+  papers.forEach(p => (p.tags || []).forEach(t => tagSet.add(t)));
+  allTags = [...tagSet].sort();
+
+  renderSidebar();
+  renderPaperList();
+}
+
+function renderSidebar() {
+  // Projects
+  const pc = document.getElementById("projects-list");
+  pc.innerHTML = projects.map(proj => `
+    <div class="sidebar-item" data-filter="project" data-value="${proj.slug}">
+      <span>🗂️ ${proj.slug}</span>
+    </div>
+  `).join("");
+
+  // Tags
+  const tc = document.getElementById("tags-list");
+  tc.innerHTML = allTags.slice(0, 20).map(tag => `
+    <span class="tag-chip" style="margin:2px;cursor:pointer" data-filter="tag" data-value="${tag}">${tag}</span>
+  `).join("");
+
+  // Sidebar click handlers
+  document.querySelectorAll("[data-filter]").forEach(el => {
+    el.addEventListener("click", () => {
+      const type = el.dataset.filter;
+      const value = el.dataset.value;
+      if (activeFilter.type === type && activeFilter.value === value) {
+        activeFilter = { type: null, value: null };
+      } else {
+        activeFilter = { type, value };
+      }
+      document.querySelectorAll(".sidebar-item").forEach(e => e.classList.remove("active"));
+      document.querySelectorAll("[data-filter]").forEach(e => {
+        if (e.dataset.filter === activeFilter.type && e.dataset.value === activeFilter.value) {
+          e.classList.add("active");
+        }
+      });
+      renderPaperList();
+    });
+  });
+}
+
+function getFiltered() {
+  return papers.filter(p => {
+    if (activeFilter.type === "project" && !p.projects.includes(activeFilter.value)) return false;
+    if (activeFilter.type === "status" && p.status?.reading !== activeFilter.value) return false;
+    if (activeFilter.type === "tag" && !p.tags.includes(activeFilter.value)) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      if (!p.title.toLowerCase().includes(q) && !(p.authors || []).join(" ").toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderPaperList() {
+  const container = document.getElementById("paper-list");
+  const filtered = getFiltered();
+  container.innerHTML = filtered.map(p => {
+    const avail = p.availability || "";
+    const badgeClass = avail === "hydrated-local" ? "hydrated" : avail === "remote-available" ? "remote" : "";
+    const selected = selectedPaper?.paper_id === p.paper_id ? "selected" : "";
+    return `
+      <div class="paper-card ${selected}" data-id="${p.paper_id}">
+        <div class="paper-card-title">${p.title}</div>
+        <div class="paper-card-meta">${(p.authors || []).slice(0, 3).join(", ")}${(p.authors || []).length > 3 ? " et al." : ""} · ${p.year || "—"}</div>
+        <div class="paper-card-tags">
+          ${(p.tags || []).slice(0, 4).map(t => `<span class="tag-chip ${badgeClass}">${t}</span>`).join("")}
+        </div>
+      </div>
+    `;
+  }).join("");
+  container.querySelectorAll(".paper-card").forEach(el => {
+    el.addEventListener("click", () => selectPaper(el.dataset.id));
+  });
+}
+
+async function selectPaper(paperId) {
+  const data = await api("GET", `/api/papers/${paperId}`);
+  selectedPaper = data.paper;
+  renderPaperList();
+  renderDetail();
+}
+
+function renderDetail() {
+  const container = document.getElementById("detail");
+  if (!selectedPaper) {
+    container.innerHTML = '<div class="detail-empty">← Select a paper to view details</div>';
+    return;
+  }
+  const p = selectedPaper;
+  const avail = p.pdf?.availability;
+  const hydrated = avail === "hydrated-local";
+  const pdfBtn = hydrated
+    ? `<button class="pdf-btn" onclick="openPdf('${p.paper_id}')">📄 Open PDF</button>`
+    : `<button class="pdf-btn" disabled title="PDF not available locally">📄 PDF not available</button>`;
+
+  const statusClass = { unread: "status-unread", reading: "status-reading", read: "status-read" }[p.status?.reading] || "status-unread";
+  const statusLabel = { unread: "📥 Unread", reading: "📖 Reading", read: "✅ Read" }[p.status?.reading] || "📥 Unread";
+
+  container.innerHTML = `
+    <div class="detail-title">${p.title}</div>
+    <div class="detail-meta">${(p.authors || []).join(", ")} · ${p.year || "—"} ${p.venue ? `· ${p.venue}` : ""}</div>
+    <div class="detail-section">
+      <h4>Abstract</h4>
+      <p class="detail-abstract">${p.abstract || "No abstract available."}</p>
+    </div>
+    <div class="detail-section">
+      <h4>Tags</h4>
+      <div class="detail-tags">
+        ${(p.tags || []).map(t => `
+          <span class="detail-tag">
+            ${t}
+            <span class="remove" onclick="removeTag('${t}')">×</span>
+          </span>
+        `).join("")}
+        <input type="text" id="add-tag-input" placeholder="Add tag..." onkeydown="handleAddTag(event)">
+      </div>
+    </div>
+    <div class="detail-section">
+      <h4>Status</h4>
+      <span class="status-badge ${statusClass}">${statusLabel}</span>
+    </div>
+    <div class="detail-section">
+      ${pdfBtn}
+    </div>
+    <div class="detail-section">
+      <h4>Notes</h4>
+      <div class="notes-tabs">
+        <div class="notes-tab active" data-note="inbox.md">Inbox</div>
+        <div class="notes-tab" data-note="reading-3pass.md">3-Pass</div>
+        <div class="notes-tab" data-note="annotations.md">Annotations</div>
+        <div class="notes-tab" data-note="artifacts/summary.md">Summary</div>
+      </div>
+      <div id="notes-content" class="notes-content">Loading...</div>
+      <div class="notes-actions">
+        <button class="btn btn-primary" id="edit-note-btn" onclick="toggleNoteEdit()">✏️ Edit</button>
+        <button class="btn btn-secondary" id="save-note-btn" style="display:none" onclick="saveNote()">💾 Save</button>
+        <button class="btn btn-secondary" id="cancel-note-btn" style="display:none" onclick="cancelNoteEdit()">Cancel</button>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll(".notes-tab").forEach(el => {
+    el.addEventListener("click", () => loadNote(el.dataset.note));
+  });
+  loadNote("inbox.md");
+}
+
+let currentNoteFile = null;
+let originalNoteContent = "";
+
+async function loadNote(filename) {
+  if (!selectedPaper) return;
+  currentNoteFile = filename;
+  document.querySelectorAll(".notes-tab").forEach(el => {
+    el.classList.toggle("active", el.dataset.note === filename);
+  });
+  const data = await api("GET", `/api/papers/${selectedPaper.paper_id}/notes/${filename}`);
+  originalNoteContent = typeof data === "string" ? data : data.body || "";
+  renderNoteContent(originalNoteContent, false);
+}
+
+function renderNoteContent(content, editing) {
+  const container = document.getElementById("notes-content");
+  if (editing) {
+    container.innerHTML = `<textarea class="notes-editor" id="note-editor">${escapeHtml(content)}</textarea>`;
+  } else {
+    container.innerHTML = escapeHtml(content) || "<em style='color:#999'>No content yet.</em>";
+  }
+  document.getElementById("edit-note-btn").style.display = editing ? "none" : "";
+  document.getElementById("save-note-btn").style.display = editing ? "" : "none";
+  document.getElementById("cancel-note-btn").style.display = editing ? "" : "none";
+}
+
+function toggleNoteEdit() {
+  renderNoteContent(originalNoteContent, true);
+}
+
+function cancelNoteEdit() {
+  renderNoteContent(originalNoteContent, false);
+}
+
+async function saveNote() {
+  if (!selectedPaper || !currentNoteFile) return;
+  const content = document.getElementById("note-editor").value;
+  try {
+    await api("PUT", `/api/papers/${selectedPaper.paper_id}/notes/${currentNoteFile}`, content);
+    originalNoteContent = content;
+    renderNoteContent(content, false);
+    showToast("Note saved", "success");
+  } catch (e) {
+    showToast("Failed to save note", "error");
+  }
+}
+
+async function removeTag(tag) {
+  if (!selectedPaper) return;
+  try {
+    const data = await api("DELETE", `/api/papers/${selectedPaper.paper_id}/tags/${encodeURIComponent(tag)}`);
+    selectedPaper.tags = data.tags || [];
+    renderDetail();
+    showToast(`Tag "${tag}" removed`, "success");
+  } catch (e) {
+    showToast("Failed to remove tag", "error");
+  }
+}
+
+async function handleAddTag(event) {
+  if (event.key !== "Enter") return;
+  const input = event.target;
+  const tag = input.value.trim();
+  if (!tag || !selectedPaper) return;
+  try {
+    const data = await api("POST", `/api/papers/${selectedPaper.paper_id}/tags`, { tag });
+    selectedPaper.tags = data.tags || [];
+    input.value = "";
+    renderDetail();
+    showToast(`Tag "${tag}" added`, "success");
+  } catch (e) {
+    showToast("Failed to add tag", "error");
+  }
+}
+
+async function openPdf(paperId) {
+  const data = await api("GET", `/api/pdf/${paperId}/paper.pdf`);
+  if (data.content) {
+    const binary = atob(data.content);
+    const arr = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+    const blob = new Blob([arr], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
+  }
+}
+
+function showToast(message, type = "") {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.className = type;
+  toast.style.display = "block";
+  setTimeout(() => toast.style.display = "none", 3000);
+}
+
+function escapeHtml(text) {
+  return (text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Search
+document.getElementById("search-input").addEventListener("input", e => {
+  searchQuery = e.target.value;
+  renderPaperList();
+});
+
+init();
+</script>
+</body>
+</html>
