@@ -724,16 +724,21 @@ class Workspace:
         for artifact in sorted_artifacts:
             t = artifact["artifact_type"]
             aid = artifact["artifact_id"]
+            did_pull = False
             try:
                 if t == "workspace":
                     self._pull_workspace_artifact(artifact, force)
+                    did_pull = True
                 elif t == "project":
-                    self._pull_project_artifact(artifact, force)
+                    did_pull = self._pull_project_artifact(artifact, force)
                 elif t == "paper":
-                    self._pull_paper_artifact(artifact, adapters, force)
+                    did_pull = self._pull_paper_artifact(artifact, adapters, force)
                 elif t == "membership":
-                    self._pull_membership_artifact(artifact, force)
-                pulled[t] += 1
+                    did_pull = self._pull_membership_artifact(artifact, force)
+                if did_pull:
+                    pulled[t] += 1
+                else:
+                    skipped[t] += 1
             except Exception as exc:
                 errors.append({"artifact_type": t, "artifact_id": aid, "error": str(exc)})
 
@@ -753,9 +758,9 @@ class Workspace:
 
     def _pull_workspace_artifact(self, artifact: dict[str, Any], force: bool) -> None:
         # Workspace is informational; nothing to write locally
-        pass
+        pass  # always "pulled" (no-op)
 
-    def _pull_project_artifact(self, artifact: dict[str, Any], force: bool) -> None:
+    def _pull_project_artifact(self, artifact: dict[str, Any], force: bool) -> bool:
         aid = artifact["artifact_id"]
         project_dir = self.projects_dir / aid
         project_dir.mkdir(parents=True, exist_ok=True)
@@ -774,8 +779,10 @@ class Workspace:
                 "default_tags": payload.get("default_tags", []),
                 "sync": {"revision": artifact["last_seq"], "updated_at": artifact["recorded_at"]},
             })
+            return True
+        return False
 
-    def _pull_paper_artifact(self, artifact: dict[str, Any], adapters: SyncAdapters, force: bool) -> None:
+    def _pull_paper_artifact(self, artifact: dict[str, Any], adapters: SyncAdapters, force: bool) -> bool:
         aid = artifact["artifact_id"]
         payload = artifact.get("payload", {})
         paths = self.paper_paths(aid)
@@ -784,7 +791,7 @@ class Workspace:
         existing = read_data(paths.paper_manifest) if paths.paper_manifest.exists() else None
         local_rev = existing.get("sync", {}).get("revision", 0) if existing else 0
         if not force and artifact["last_seq"] <= local_rev:
-            return
+            return False
         # Write paper.yaml from remote payload
         write_data(paths.paper_manifest, {
             "schema_version": 1,
@@ -823,11 +830,12 @@ class Workspace:
                 pass  # Skip on 404, log warning
         # Ensure default notes exist (without overwriting)
         self._ensure_notes(paths)
+        return True
 
-    def _pull_membership_artifact(self, artifact: dict[str, Any], force: bool) -> None:
+    def _pull_membership_artifact(self, artifact: dict[str, Any], force: bool) -> bool:
         aid = artifact["artifact_id"]  # format: "project_slug:paper_id"
         if ":" not in aid:
-            return
+            return False
         project_slug, paper_id = aid.split(":", 1)
         payload = artifact.get("payload", {})
         project_dir = self.projects_dir / slugify(project_slug)
@@ -836,13 +844,14 @@ class Workspace:
         existing = read_data(membership_path) if membership_path.exists() else None
         local_rev = existing.get("sync", {}).get("revision", 0) if existing else 0
         if not force and artifact["last_seq"] <= local_rev:
-            return
+            return False
         write_data(membership_path, {
             "schema_version": 1,
             "project": slugify(project_slug),
             "papers": payload.get("papers", []),
             "sync": {"revision": artifact["last_seq"], "updated_at": artifact["recorded_at"]},
         })
+        return True
 
     def _push_entries(self, pending: list[dict[str, Any]]) -> dict[str, Any]:
         adapters = self._sync_adapters()
