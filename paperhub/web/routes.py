@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import json
-from pathlib import Path
 from typing import Any
 
 from ..workspace import Workspace
@@ -48,6 +47,7 @@ def get_paper(workspace: Workspace, paper_id: str) -> tuple[dict[str, Any], int]
     if not paths.paper_manifest.exists():
         return _error(f"Paper not found: {paper_id}", 404)
     manifest = read_data(paths.paper_manifest)
+    # internal implementation detail
     manifest["notes_manifest"] = workspace._build_notes_manifest(paper_id)
     return _json_response({"schema_version": 1, "paper": manifest})
 

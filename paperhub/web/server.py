@@ -5,6 +5,7 @@ import http.server
 import socketserver
 import json
 import re
+import sys
 from pathlib import Path
 
 from ..workspace import Workspace
@@ -75,7 +76,10 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
         rel_path = self.path[len("/static/"):]
         if rel_path == "hud" or rel_path == "hud.html":
             rel_path = "hud.html"
-        file_path = self.static_dir / rel_path
+        file_path = (self.static_dir / rel_path).resolve()
+        if not str(file_path).startswith(str(self.static_dir.resolve())):
+            self.send_error(403, "Forbidden")
+            return
         if not file_path.exists():
             self.send_error(404, "File not found")
             return
@@ -114,7 +118,7 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def log_message(self, format: str, *args) -> None:
-        print(f"[HUD] {args[0]}", file=__import__("sys").stderr)
+        print(f"[HUD] {args[0]}", file=sys.stderr)
 
 
 def run_server(workspace: Workspace, *, host: str = "127.0.0.1", port: int = 8765) -> None:
@@ -125,6 +129,6 @@ def run_server(workspace: Workspace, *, host: str = "127.0.0.1", port: int = 876
         static_dir = static_dir
 
     with socketserver.TCPServer((host, port), Handler) as httpd:
-        print(f"PaperHub HUD running at http://{host}:{port}/", file=__import__("sys").stderr)
-        print(f"Workspace: {workspace.root}", file=__import__("sys").stderr)
+        print(f"PaperHub HUD running at http://{host}:{port}/", file=sys.stderr)
+        print(f"Workspace: {workspace.root}", file=sys.stderr)
         httpd.serve_forever()
