@@ -21,6 +21,9 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path.startswith("/static/"):
             return self.serve_static()
+        if self.path == "/" or self.path == "":
+            self.path = "/static/hud.html"
+            return self.serve_static()
         m, status = self._dispatch(self.path, "GET")
         self._send_response(m, status)
 
