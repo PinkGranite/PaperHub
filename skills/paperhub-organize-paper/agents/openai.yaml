@@ -1,0 +1,7 @@
+interface:
+  display_name: "Organize Paper"
+  short_description: "Edit project membership and paper state"
+  default_prompt: "Use $paperhub-organize-paper to move a paper between projects, update its state, or hydrate/dehydrate its PDF."
+
+policy:
+  allow_implicit_invocation: true

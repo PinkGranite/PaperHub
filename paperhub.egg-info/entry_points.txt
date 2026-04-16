@@ -1,0 +1,2 @@
+[console_scripts]
+paperhub = paperhub.cli:main

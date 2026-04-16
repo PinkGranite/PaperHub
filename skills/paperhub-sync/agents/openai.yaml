@@ -1,0 +1,7 @@
+interface:
+  display_name: "Sync PaperHub"
+  short_description: "Push, retry, and repair sync state"
+  default_prompt: "Use $paperhub-sync to push my PaperHub changes, inspect sync conflicts, or retry failed events."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,7 @@
+interface:
+  display_name: "PaperHub Workspace"
+  short_description: "Initialize workspace and projects"
+  default_prompt: "Use $paperhub-workspace to initialize a PaperHub workspace or create a research project."
+
+policy:
+  allow_implicit_invocation: true

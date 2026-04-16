@@ -1,0 +1,7 @@
+interface:
+  display_name: "Search Papers"
+  short_description: "Search PaperHub papers and notes"
+  default_prompt: "Use $paperhub-search-paper to find papers in my PaperHub workspace by topic, tag, or project."
+
+policy:
+  allow_implicit_invocation: true

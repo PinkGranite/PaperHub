@@ -1,0 +1,4 @@
+.omx/
+__pycache__/
+*.pyc
+.env.paperhub.local

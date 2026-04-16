@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paperhub"
+version = "0.1.0"
+description = "Repo-first paper workspace with Codex skill integration"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "psycopg[binary]>=3.2,<4",
+  "oss2>=2.18,<3",
+]
+
+[project.scripts]
+paperhub = "paperhub.cli:main"
+
+[tool.setuptools]
+packages = ["paperhub"]

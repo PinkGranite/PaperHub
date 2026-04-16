@@ -1,0 +1,2 @@
+psycopg[binary]<4,>=3.2
+oss2<3,>=2.18

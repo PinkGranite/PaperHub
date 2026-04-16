@@ -1,0 +1,7 @@
+interface:
+  display_name: "Modify Tags"
+  short_description: "Edit global or project-local tags"
+  default_prompt: "Use $paperhub-tag-modification to add or remove tags on a PaperHub paper."
+
+policy:
+  allow_implicit_invocation: true

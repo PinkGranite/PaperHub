@@ -1,0 +1,7 @@
+interface:
+  display_name: "Import Paper"
+  short_description: "Import paper metadata into PaperHub"
+  default_prompt: "Use $paperhub-import-paper to import a paper from BibTeX, a title, or a URL into my PaperHub workspace."
+
+policy:
+  allow_implicit_invocation: true

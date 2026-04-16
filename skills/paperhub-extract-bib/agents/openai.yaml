@@ -1,0 +1,7 @@
+interface:
+  display_name: "Export BibTeX"
+  short_description: "Export BibTeX from PaperHub"
+  default_prompt: "Use $paperhub-extract-bib to export a BibTeX file from my PaperHub workspace."
+
+policy:
+  allow_implicit_invocation: true

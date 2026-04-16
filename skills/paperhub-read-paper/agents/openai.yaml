@@ -1,0 +1,7 @@
+interface:
+  display_name: "Read Paper"
+  short_description: "Create three-pass reading notes"
+  default_prompt: "Use $paperhub-read-paper to generate three-pass reading notes for a paper in my PaperHub workspace."
+
+policy:
+  allow_implicit_invocation: true
