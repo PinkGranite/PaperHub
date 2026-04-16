@@ -364,14 +364,15 @@ async function loadNote(filename) {
     el.classList.toggle("active", el.dataset.note === filename);
   });
   try {
-    const data = await api("GET", `/api/papers/${selectedPaper.paper_id}/notes/${filename}`);
-    originalNoteContent = typeof data === "string" ? data : data.body || "";
+    // Use fetch directly since notes API returns plain text, not JSON
+    const res = await fetch(`/api/papers/${selectedPaper.paper_id}/notes/${filename}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    originalNoteContent = await res.text();
     renderNoteContent(originalNoteContent, false);
   } catch (e) {
     originalNoteContent = "";
     renderNoteContent("<em style='color:#999'>Note not available.</em>", false);
   }
-  renderNoteContent(originalNoteContent, false);
 }
 
 function renderNoteContent(content, editing) {
