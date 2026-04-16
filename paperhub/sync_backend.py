@@ -13,12 +13,18 @@ class MetadataBackend(Protocol):
     def push(self, entries: list[dict[str, Any]]) -> dict[str, Any]:
         ...
 
+    def pull(self, artifact_type: str | None = None) -> list[dict[str, Any]]:
+        ...
+
     def status(self) -> dict[str, Any]:
         ...
 
 
 class BlobBackend(Protocol):
     def mirror_file(self, *, blob_key: str, source_path: Path, metadata: dict[str, Any]) -> dict[str, Any]:
+        ...
+
+    def fetch_blob(self, *, blob_key: str, destination: Path) -> dict[str, Any]:
         ...
 
     def status(self) -> dict[str, Any]:
@@ -97,6 +103,21 @@ class FileMetadataBackend:
             "mirrored_artifacts": mirrored_artifacts,
         }
 
+    def pull(self, artifact_type: str | None = None) -> list[dict[str, Any]]:
+        artifacts = []
+        for path in self.artifacts_dir.glob("*.json"):
+            data = read_data(path)
+            if artifact_type is None or data.get("artifact_type") == artifact_type:
+                artifacts.append({
+                    "artifact_type": data["artifact_type"],
+                    "artifact_id": data["artifact_id"],
+                    "last_seq": data["last_seq"],
+                    "last_operation": data["last_operation"],
+                    "recorded_at": data["recorded_at"],
+                    "payload": data["payload"],
+                })
+        return sorted(artifacts, key=lambda a: a["last_seq"])
+
 
 class FileBlobBackend:
     """Development-only blob backend that mirrors hydrated files into local storage."""
@@ -151,6 +172,19 @@ class FileBlobBackend:
             "state": state,
             "mirrored_blobs": mirrored,
         }
+
+    def fetch_blob(self, *, blob_key: str, destination: Path) -> dict[str, Any]:
+        source = self.blobs_dir / blob_key
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        state = read_data(self.state_path)
+        fetched = state.get("fetched_blobs", [])
+        if blob_key not in fetched:
+            fetched.append(blob_key)
+        state["fetched_blobs"] = fetched
+        state["fetched_count"] = len(fetched)
+        write_data(self.state_path, state)
+        return self.status()
 
 
 class PostgresMetadataBackend:
@@ -276,6 +310,29 @@ class PostgresMetadataBackend:
             },
         }
 
+    def pull(self, artifact_type: str | None = None) -> list[dict[str, Any]]:
+        if artifact_type:
+            query = "SELECT artifact_type, artifact_id, last_seq, last_operation, recorded_at, payload FROM paperhub_sync_artifacts WHERE artifact_type = %s ORDER BY last_seq"
+            params: tuple[str, ...] = (artifact_type,)
+        else:
+            query = "SELECT artifact_type, artifact_id, last_seq, last_operation, recorded_at, payload FROM paperhub_sync_artifacts ORDER BY last_seq"
+            params = ()
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, params)
+                rows = cur.fetchall()
+        return [
+            {
+                "artifact_type": row[0],
+                "artifact_id": row[1],
+                "last_seq": row[2],
+                "last_operation": row[3],
+                "recorded_at": row[4],
+                "payload": json.loads(row[5]) if isinstance(row[5], str) else row[5],
+            }
+            for row in rows
+        ]
+
 
 class OssBlobBackend:
     def __init__(self, *, endpoint: str, bucket_name: str, access_key_id: str, access_key_secret: str, region: str) -> None:
@@ -300,3 +357,7 @@ class OssBlobBackend:
             "endpoint": self.endpoint,
             "objects": [item.key for item in getattr(listing, "object_list", [])],
         }
+
+    def fetch_blob(self, *, blob_key: str, destination: Path) -> dict[str, Any]:
+        self.bucket.get_object_to_file(blob_key, str(destination))
+        return self.status(prefix=blob_key.rsplit("/", 1)[0] + "/")
