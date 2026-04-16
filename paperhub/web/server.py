@@ -121,14 +121,16 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
         print(f"[HUD] {args[0]}", file=sys.stderr)
 
 
-def run_server(workspace: Workspace, *, host: str = "127.0.0.1", port: int = 8765) -> None:
+def run_server(ws: Workspace, *, host: str = "127.0.0.1", port: int = 8765) -> None:
     static_dir = Path(__file__).parent / "static"
 
     class Handler(HUDRequestHandler):
-        workspace = workspace
-        static_dir = static_dir
+        pass
+
+    Handler.workspace = ws
+    Handler.static_dir = static_dir
 
     with socketserver.TCPServer((host, port), Handler) as httpd:
         print(f"PaperHub HUD running at http://{host}:{port}/", file=sys.stderr)
-        print(f"Workspace: {workspace.root}", file=sys.stderr)
+        print(f"Workspace: {ws.root}", file=sys.stderr)
         httpd.serve_forever()
