@@ -1,0 +1,38 @@
+<h2>HUD 技术选型</h2>
+<p class="subtitle">用哪种技术来实现 paperhub hud？</p>
+
+<div class="options">
+  <div class="option" data-choice="python-server" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Python HTTP Server（推荐）</h3>
+      <p>用 Python 内置 http.server 或 Flask/FastAPI 实现，后端渲染 HTML 模板。</p>
+      <p><strong>优点：</strong>零额外依赖（用内置库）、与 paperhub CLI 一致、简单轻量</p>
+      <p><strong>缺点：</strong>前端交互能力有限（页面刷新）</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="node-frontend" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Node.js 前端 + Python 后端</h3>
+      <p>Python 提供 JSON API（读取/写入 workspace 文件），Node.js 前端渲染界面。</p>
+      <p><strong>优点：</strong>现代前端交互体验、响应快、可做复杂 UI</p>
+      <p><strong>缺点：</strong>需要 Node.js 环境、更多代码</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="server-sent-events" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>纯前端 + 文件系统 API</h3>
+      <p>浏览器直接通过 JavaScript 访问 workspace 文件（假设同源或 CORS 配置）。</p>
+      <p><strong>优点：</strong>最轻量、无需运行服务器</p>
+      <p><strong>缺点：</strong>安全性问题（浏览器访问本地文件）、跨域限制</p>
+    </div>
+  </div>
+</div>
+
+<p style="margin-top: 24px; font-size: 13px; color: #555; border-top: 1px solid #eee; padding-top: 16px;">
+💡 <strong>建议 A</strong>：PaperHub 是 Python 项目，用 Python 内置 http.server 或简单封装即可，零额外依赖，启动快。前端用 vanilla JS 就足够完成笔记编辑和标签管理。
+</p>

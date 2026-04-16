@@ -1,0 +1,32 @@
+<h2>paperhub hud — 核心功能优先级</h2>
+<p class="subtitle">这个 HUD 最应该提供什么？先确定最重要的功能</p>
+
+<div class="options">
+  <div class="option" data-choice="read-only" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>只读浏览（推荐）</h3>
+      <p>查看论文列表、详情、笔记、PDF 文件。轻量、简单、不涉及数据修改。</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="read-write" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>支持笔记编辑</h3>
+      <p>在 HUD 中可以直接编辑 inbox.md、annotations.md 等笔记文件，写入即保存。</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="full-dashboard" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>完整仪表盘</h3>
+      <p>浏览 + 笔记编辑 + 项目管理 + 搜索 + 统计概览（如阅读进度、标签分布等）。</p>
+    </div>
+  </div>
+</div>
+
+<p style="margin-top: 24px; font-size: 13px; color: #555; border-top: 1px solid #eee; padding-top: 16px;">
+💡 <strong>建议从 A 开始</strong>：先实现只读浏览验证核心体验，有需要再加编辑功能。`paperhub` CLI 已经有很多管理命令了，HUD 的定位可以是"轻量阅读视角"。
+</p>

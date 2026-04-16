@@ -1,0 +1,77 @@
+<h2>PaperHub 浏览页面设计方向</h2>
+<p class="subtitle">你的 workspace 目前全是 AI 友好的 YAML/MD 文件，我们需要一个人类可读的"页面"来浏览</p>
+
+<h3>三种设计方案</h3>
+
+<div class="cards">
+  <div class="card" data-choice="static-html" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="padding: 20px; background: #f5f5f5; min-height: 140px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 12px; color: #666;">📄 Static HTML Page</div>
+        <div style="font-weight: bold; font-size: 14px;">论文列表视图</div>
+        <div style="font-size: 11px; color: #888; line-height: 1.4;">
+          Attention Is All You Need · 2017<br/>
+          BERT: Pre-training... · 2018<br/>
+          GPT-3: Language Models... · 2020
+        </div>
+        <div style="margin-top: auto; font-size: 10px; color: #aaa;">点击查看详情 →</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. 静态 HTML 页面</h3>
+      <p>生成一个静态 HTML 页面，列出所有论文，支持搜索和过滤。</p>
+      <p><strong>优点：</strong>简单、零依赖、浏览器直接打开</p>
+      <p><strong>缺点：</strong>需要手动刷新来更新内容</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="web-app" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="padding: 20px; background: #f5f5f5; min-height: 140px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 12px; color: #666;">🌐 Web App</div>
+        <div style="display: flex; gap: 10px;">
+          <div style="flex: 1; background: white; padding: 8px; border-radius: 4px; font-size: 10px;">
+            <div style="font-weight: bold;">项目</div>
+            <div style="color: #666;">LLM</div>
+            <div style="color: #666;">CV</div>
+          </div>
+          <div style="flex: 2; background: white; padding: 8px; border-radius: 4px; font-size: 10px;">
+            <div style="font-weight: bold;">论文卡片</div>
+            <div style="color: #666;">标题、作者、标签</div>
+            <div style="color: #666;">PDF 状态指示</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. 本地 Web 应用</h3>
+      <p>启动一个本地 HTTP 服务器，提供交互式浏览界面。</p>
+      <p><strong>优点：</strong>完全交互、实时更新、更多功能</p>
+      <p><strong>缺点：</strong>需要运行服务、更多代码</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="markdown" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="padding: 20px; background: #f5f5f5; min-height: 140px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 12px; color: #666;">📝 Markdown 渲染</div>
+        <div style="font-family: monospace; font-size: 10px; background: white; padding: 10px; border-radius: 4px;">
+          ## Papers<br/>
+          - [Attention Is All You Need]<br/>
+            &nbsp;&nbsp;Tags: transformer, LLM<br/>
+            &nbsp;&nbsp;Status: 📖 reading
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Markdown 概览</h3>
+      <p>生成 Markdown 文件，可以用任何 Markdown 渲染器查看。</p>
+      <p><strong>优点：</strong>与现有工具链兼容、易于版本控制</p>
+      <p><strong>缺点：</strong>交互性差、不适合复杂展示</p>
+    </div>
+  </div>
+</div>
+
+<p style="margin-top: 24px; font-size: 12px; color: #666;">
+💡 <strong>建议：</strong>方案 A (静态 HTML) 是最简单的起点，可以快速看到效果。方案 B 提供最佳用户体验但开发量更大。
+</p>

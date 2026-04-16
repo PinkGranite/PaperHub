@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
+import webbrowser
 
 
 def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.ArgumentParser:
@@ -20,8 +22,6 @@ def main(argv: list[str] | None = None) -> int:
 
     # Import here to avoid circular deps — Workspace lives in paperhub.workspace
     from paperhub.workspace import Workspace
-    from pathlib import Path
-    import webbrowser
 
     workspace_root = Path.cwd()
     ws = Workspace(workspace_root)

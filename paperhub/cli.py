@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from paperhub.workspace import Workspace
+from .workspace import Workspace
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -99,9 +99,8 @@ def build_parser() -> argparse.ArgumentParser:
     sync_pull.add_argument("--artifact-type", choices=["workspace", "project", "paper", "membership"])
 
     hud_parser = subparsers.add_parser("hud")
-    hud_parser.add_argument("--port", type=int, default=8765)
-    hud_parser.add_argument("--host", default="127.0.0.1")
-    hud_parser.add_argument("--open", action="store_true")
+    from paperhub.hud import build_parser as hud_build_parser
+    hud_build_parser(hud_parser)
 
     return parser
 

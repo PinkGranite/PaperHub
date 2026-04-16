@@ -1,0 +1,12 @@
+{"type":"server-started","port":61507,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:61507","screen_dir":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content","state_dir":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/state"}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/approach-overview.html"}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/hud-features.html"}
+{"source":"user-event","type":"click","text":"B\n    \n      支持笔记编辑\n      在 HUD 中可以直接编辑 inbox.md、annotations.md 等笔记文件，写入即保存。","choice":"read-write","id":null,"timestamp":1776343710343}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/hud-operations.html"}
+{"source":"user-event","type":"click","text":"A\n    \n      笔记编辑\n      直接编辑 inbox.md、annotations.md、reading-3pass.md 等笔记文件。","choice":"note-editing","id":null,"timestamp":1776343792610}
+{"source":"user-event","type":"click","text":"B\n    \n      标签管理\n      在界面上给论文添加/移除标签（修改 paper.yaml）。","choice":"tagging","id":null,"timestamp":1776343793260}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/hud-layout.html"}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/hud-tech.html"}
+{"source":"user-event","type":"click","text":"A\n    \n      Python HTTP Server（推荐）\n      用 Python 内置 http.server 或 Flask/FastAPI 实现，后端渲染 HTML 模板。\n      优点：零额外依赖（用内置库）、与 paperhub CLI 一致、简单轻量\n      缺点：前端交互能力有限（页面刷新）","choice":"python-server","id":null,"timestamp":1776343980202}
+{"type":"screen-added","file":"/Users/pinkgranite/code_repo/local/PaperHub/.superpowers/brainstorm/53209-1776343397/content/waiting.html"}
+{"type":"server-stopped","reason":"idle timeout"}
