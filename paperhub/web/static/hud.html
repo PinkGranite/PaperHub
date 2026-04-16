@@ -311,11 +311,8 @@ function renderDetail() {
     </div>
     <div class="detail-section">
       <h4>Notes</h4>
-      <div class="notes-tabs">
-        <div class="notes-tab active" data-note="inbox.md">Inbox</div>
-        <div class="notes-tab" data-note="reading-3pass.md">3-Pass</div>
-        <div class="notes-tab" data-note="annotations.md">Annotations</div>
-        <div class="notes-tab" data-note="artifacts/summary.md">Summary</div>
+      <div class="notes-tabs" id="notes-tabs">
+        ${buildNotesTabs(p.notes_manifest)}
       </div>
       <div id="notes-content" class="notes-content">Loading...</div>
       <div class="notes-actions">
@@ -326,23 +323,54 @@ function renderDetail() {
     </div>
   `;
 
+  // Attach event listeners to notes tabs
   document.querySelectorAll(".notes-tab").forEach(el => {
     el.addEventListener("click", () => loadNote(el.dataset.note));
   });
-  loadNote("inbox.md");
+  // Load first available note
+  const notesManifest = p.notes_manifest || {};
+  const firstNote = Object.keys(notesManifest)[0] || null;
+  if (firstNote) {
+    loadNote(firstNote);
+  } else {
+    document.getElementById("notes-content").innerHTML = "<em style='color:#999'>No notes yet. Create one by clicking Edit.</em>";
+    document.getElementById("edit-note-btn").style.display = "";
+  }
+}
+
+function buildNotesTabs(notesManifest) {
+  if (!notesManifest || Object.keys(notesManifest).length === 0) {
+    return '<div class="notes-tab active" data-note="">No notes</div>';
+  }
+  const noteLabels = {
+    "inbox.md": "Inbox",
+    "reading-3pass.md": "3-Pass",
+    "annotations.md": "Annotations",
+    "artifacts/summary.md": "Summary"
+  };
+  return Object.keys(notesManifest).map((note, i) => {
+    const label = noteLabels[note] || note;
+    return `<div class="notes-tab ${i === 0 ? 'active' : ''}" data-note="${escapeHtml(note)}">${escapeHtml(label)}</div>`;
+  }).join("");
 }
 
 let currentNoteFile = null;
 let originalNoteContent = "";
 
 async function loadNote(filename) {
-  if (!selectedPaper) return;
+  if (!selectedPaper || !filename) return;
   currentNoteFile = filename;
   document.querySelectorAll(".notes-tab").forEach(el => {
     el.classList.toggle("active", el.dataset.note === filename);
   });
-  const data = await api("GET", `/api/papers/${selectedPaper.paper_id}/notes/${filename}`);
-  originalNoteContent = typeof data === "string" ? data : data.body || "";
+  try {
+    const data = await api("GET", `/api/papers/${selectedPaper.paper_id}/notes/${filename}`);
+    originalNoteContent = typeof data === "string" ? data : data.body || "";
+    renderNoteContent(originalNoteContent, false);
+  } catch (e) {
+    originalNoteContent = "";
+    renderNoteContent("<em style='color:#999'>Note not available.</em>", false);
+  }
   renderNoteContent(originalNoteContent, false);
 }
 
