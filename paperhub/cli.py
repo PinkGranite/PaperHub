@@ -93,6 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     sync_repair.add_argument("--seq", type=int, required=True)
     sync_repair.add_argument("--strategy", choices=["skip", "clear"], default="skip")
 
+    sync_pull = subparsers.add_parser("sync-pull")
+    sync_pull.add_argument("--workspace", required=True)
+    sync_pull.add_argument("--force", action="store_true")
+    sync_pull.add_argument("--artifact-type", choices=["workspace", "project", "paper", "membership"])
+
     return parser
 
 
@@ -224,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "sync-repair":
         print(json.dumps(workspace.sync_repair(seq=args.seq, strategy=args.strategy), indent=2))
+        return 0
+    if args.command == "sync-pull":
+        print(json.dumps(workspace.pull_sync(artifact_type=args.artifact_type, force=args.force), indent=2))
         return 0
     return 1
 

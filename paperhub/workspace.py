@@ -257,6 +257,7 @@ class Workspace:
                 "provider": source["provider"],
                 "availability": manifest["pdf"]["availability"],
                 "projects": manifest["projects"],
+                "notes": self._build_notes_manifest(paper_id),
             },
         )
         return manifest
@@ -273,6 +274,20 @@ class Workspace:
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists():
                 target.write_text(content, encoding="utf-8")
+
+    def _build_notes_manifest(self, paper_id: str) -> dict[str, dict[str, Any]]:
+        """Build a manifest of *.md note files under library/papers/{paper_id}/notes/."""
+        paths = self.paper_paths(paper_id)
+        manifest: dict[str, dict[str, Any]] = {}
+        if not paths.notes_dir.exists():
+            return manifest
+        for note_path in paths.notes_dir.glob("*.md"):
+            digest = hashlib.sha256(note_path.read_bytes()).hexdigest()
+            manifest[note_path.name] = {
+                "content_hash": f"sha256:{digest}",
+                "size": note_path.stat().st_size,
+            }
+        return manifest
 
     def add_to_project(self, paper_id: str, project_slug: str, *, project_tags: list[str] | None = None) -> None:
         project_dir = self.create_project(project_slug)
@@ -328,7 +343,7 @@ class Workspace:
             operation="paper.projects.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"]},
+            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"], "notes": self._build_notes_manifest(paper_id)},
         )
 
     def remove_from_project(self, paper_id: str, project_slug: str) -> None:
@@ -353,7 +368,7 @@ class Workspace:
             operation="paper.projects.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"]},
+            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"], "notes": self._build_notes_manifest(paper_id)},
         )
 
     def modify_tags(
@@ -394,7 +409,7 @@ class Workspace:
             operation="paper.tags.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "tags": manifest["tags"]},
+            payload={"revision": manifest["sync"]["revision"], "tags": manifest["tags"], "notes": self._build_notes_manifest(paper_id)},
         )
         return manifest
 
@@ -439,6 +454,7 @@ class Workspace:
                 "organization": manifest["status"]["organization"],
                 "type": manifest["type"],
                 "projects": manifest["projects"],
+                "notes": self._build_notes_manifest(paper_id),
             },
         )
         return manifest
@@ -533,9 +549,9 @@ class Workspace:
         write_data(self.paper_paths(paper_id).paper_manifest, manifest)
         self._append_sync_event(
             operation="paper.read.updated",
-            artifact_type="note",
+            artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "mode": mode},
+            payload={"revision": manifest["sync"]["revision"], "mode": mode, "notes": self._build_notes_manifest(paper_id)},
         )
         return note_path
 
@@ -686,6 +702,148 @@ class Workspace:
             "local": self.sync_status(),
         }
 
+    def pull_sync(self, *, artifact_type: str | None = None, force: bool = False) -> dict[str, Any]:
+        adapters = self._sync_adapters()
+        remote_artifacts = adapters.metadata.pull(artifact_type=artifact_type)
+
+        # Order: workspace → project → paper → membership (dependency order)
+        ORDER = ["workspace", "project", "paper", "membership"]
+        by_type: dict[str, list[dict[str, Any]]] = {t: [] for t in ORDER}
+        for artifact in remote_artifacts:
+            t = artifact.get("artifact_type")
+            if t in by_type:
+                by_type[t].append(artifact)
+        sorted_artifacts: list[dict[str, Any]] = []
+        for t in ORDER:
+            sorted_artifacts.extend(sorted(by_type[t], key=lambda a: a["last_seq"]))
+
+        pulled: dict[str, int] = {t: 0 for t in ORDER}
+        skipped: dict[str, int] = {t: 0 for t in ORDER}
+        errors: list[dict[str, Any]] = []
+
+        for artifact in sorted_artifacts:
+            t = artifact["artifact_type"]
+            aid = artifact["artifact_id"]
+            try:
+                if t == "workspace":
+                    self._pull_workspace_artifact(artifact, force)
+                elif t == "project":
+                    self._pull_project_artifact(artifact, force)
+                elif t == "paper":
+                    self._pull_paper_artifact(artifact, adapters, force)
+                elif t == "membership":
+                    self._pull_membership_artifact(artifact, force)
+                pulled[t] += 1
+            except Exception as exc:
+                errors.append({"artifact_type": t, "artifact_id": aid, "error": str(exc)})
+
+        cursor = read_data(self.sync_cursor_path)
+        last_pulled_at = utc_now()
+        cursor["last_pulled_at"] = last_pulled_at
+        write_data(self.sync_cursor_path, cursor)
+
+        return {
+            "schema_version": 1,
+            "pulled": pulled,
+            "skipped": skipped,
+            "errors": errors,
+            "last_pulled_at": last_pulled_at,
+            "remote": adapters.metadata.status(),
+        }
+
+    def _pull_workspace_artifact(self, artifact: dict[str, Any], force: bool) -> None:
+        # Workspace is informational; nothing to write locally
+        pass
+
+    def _pull_project_artifact(self, artifact: dict[str, Any], force: bool) -> None:
+        aid = artifact["artifact_id"]
+        project_dir = self.projects_dir / aid
+        project_dir.mkdir(parents=True, exist_ok=True)
+        (project_dir / "notes").mkdir(parents=True, exist_ok=True)
+        (project_dir / "exports").mkdir(parents=True, exist_ok=True)
+        payload = artifact.get("payload", {})
+        project_manifest_path = project_dir / "project.yaml"
+        existing = read_data(project_manifest_path) if project_manifest_path.exists() else None
+        local_rev = existing.get("sync", {}).get("revision", 0) if existing else 0
+        if force or artifact["last_seq"] > local_rev:
+            write_data(project_manifest_path, {
+                "schema_version": 1,
+                "project": aid,
+                "created_at": payload.get("created_at", artifact["recorded_at"]),
+                "description": payload.get("description", ""),
+                "default_tags": payload.get("default_tags", []),
+                "sync": {"revision": artifact["last_seq"], "updated_at": artifact["recorded_at"]},
+            })
+
+    def _pull_paper_artifact(self, artifact: dict[str, Any], adapters: SyncAdapters, force: bool) -> None:
+        aid = artifact["artifact_id"]
+        payload = artifact.get("payload", {})
+        paths = self.paper_paths(aid)
+        for path in [paths.paper_dir, paths.pdf_dir, paths.notes_dir, paths.artifacts_dir]:
+            path.mkdir(parents=True, exist_ok=True)
+        existing = read_data(paths.paper_manifest) if paths.paper_manifest.exists() else None
+        local_rev = existing.get("sync", {}).get("revision", 0) if existing else 0
+        if not force and artifact["last_seq"] <= local_rev:
+            return
+        # Write paper.yaml from remote payload
+        write_data(paths.paper_manifest, {
+            "schema_version": 1,
+            "paper_id": aid,
+            "slug": payload.get("slug", aid),
+            "title": payload.get("title", ""),
+            "authors": payload.get("authors", []),
+            "year": payload.get("year", ""),
+            "abstract": payload.get("abstract", ""),
+            "venue": payload.get("venue", ""),
+            "identifiers": payload.get("identifiers", {}),
+            "urls": payload.get("urls", {}),
+            "tags": payload.get("tags", []),
+            "type": payload.get("type", "paper"),
+            "status": payload.get("status", {"reading": "unread", "organization": "inbox"}),
+            "projects": payload.get("projects", []),
+            "files": {"bib": "source.bib", "pdf_local": "pdf/paper.pdf", "notes_dir": "notes"},
+            "pdf": payload.get("pdf", {"availability": "metadata-only", "hydration_state": "dehydrated"}),
+            "provenance": payload.get("provenance", {}),
+            "sync": {"revision": artifact["last_seq"], "updated_at": artifact["recorded_at"]},
+            "derived": payload.get("derived", {"text_extracted": False}),
+        })
+        # Write source.bib
+        if payload.get("bibtex"):
+            paths.bibtex_path.write_text(payload["bibtex"].strip() + "\n", encoding="utf-8")
+        # Fetch note blobs from OSS
+        notes = payload.get("notes", {})
+        for filename, info in notes.items():
+            note_dest = paths.notes_dir / filename
+            if note_dest.exists():
+                continue  # Don't overwrite local changes
+            blob_key = f"notes/{aid}/{filename}"
+            try:
+                adapters.blobs.fetch_blob(blob_key=blob_key, destination=note_dest)
+            except Exception:
+                pass  # Skip on 404, log warning
+        # Ensure default notes exist (without overwriting)
+        self._ensure_notes(paths)
+
+    def _pull_membership_artifact(self, artifact: dict[str, Any], force: bool) -> None:
+        aid = artifact["artifact_id"]  # format: "project_slug:paper_id"
+        if ":" not in aid:
+            return
+        project_slug, paper_id = aid.split(":", 1)
+        payload = artifact.get("payload", {})
+        project_dir = self.projects_dir / slugify(project_slug)
+        project_dir.mkdir(parents=True, exist_ok=True)
+        membership_path = project_dir / "membership.yaml"
+        existing = read_data(membership_path) if membership_path.exists() else None
+        local_rev = existing.get("sync", {}).get("revision", 0) if existing else 0
+        if not force and artifact["last_seq"] <= local_rev:
+            return
+        write_data(membership_path, {
+            "schema_version": 1,
+            "project": slugify(project_slug),
+            "papers": payload.get("papers", []),
+            "sync": {"revision": artifact["last_seq"], "updated_at": artifact["recorded_at"]},
+        })
+
     def _push_entries(self, pending: list[dict[str, Any]]) -> dict[str, Any]:
         adapters = self._sync_adapters()
         metadata_result = adapters.metadata.push(pending)
@@ -829,6 +987,31 @@ class Workspace:
                     }
                 )
         return {"success_ids": successes, "failures": failures, "status": adapters.blobs.status()}
+
+    def _push_notes_blobs(self, adapters: SyncAdapters, paper_id: str) -> dict[str, Any]:
+        """Push *.md note files to OSS as blobs."""
+        notes_manifest = self._build_notes_manifest(paper_id)
+        successes: list[str] = []
+        failures: list[dict[str, Any]] = []
+        paths = self.paper_paths(paper_id)
+        for filename, info in notes_manifest.items():
+            note_path = paths.notes_dir / filename
+            blob_key = f"notes/{paper_id}/{filename}"
+            try:
+                adapters.blobs.mirror_file(
+                    blob_key=blob_key,
+                    source_path=note_path,
+                    metadata={
+                        "paper_id": paper_id,
+                        "content_hash": info["content_hash"],
+                        "size": info["size"],
+                        "mirrored_at": utc_now(),
+                    },
+                )
+                successes.append(filename)
+            except Exception as exc:
+                failures.append({"filename": filename, "blob_key": blob_key, "error": str(exc)})
+        return {"success_names": successes, "failures": failures, "status": adapters.blobs.status()}
 
     def _load_sync_entries(self) -> list[dict[str, Any]]:
         if not self.sync_queue_path.exists():

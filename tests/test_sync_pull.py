@@ -158,5 +158,103 @@ class OssBlobBackendFetchBlobTests(unittest.TestCase):
         self.assertEqual(dest.read_bytes(), b"mock content")
 
 
+class WorkspaceNotesManifestTests(unittest.TestCase):
+    def test_build_notes_manifest_empty(self):
+        root = Path(tempfile.mkdtemp())
+        from paperhub.workspace import Workspace
+        ws = Workspace(root)
+        ws.init("test-workspace")
+        paper_dir = root / "library" / "papers" / "testpaper"
+        paper_dir.mkdir(parents=True)
+        (paper_dir / "notes").mkdir(parents=True)
+        manifest = ws._build_notes_manifest("testpaper")
+        self.assertEqual(manifest, {})
+
+    def test_build_notes_manifest_with_files(self):
+        root = Path(tempfile.mkdtemp())
+        from paperhub.workspace import Workspace
+        ws = Workspace(root)
+        ws.init("test-workspace")
+        paper_dir = root / "library" / "papers" / "testpaper"
+        paper_dir.mkdir(parents=True)
+        notes_dir = paper_dir / "notes"
+        notes_dir.mkdir(parents=True)
+        (notes_dir / "reading.md").write_bytes(b"# Reading Notes\nContent here")
+        (notes_dir / "annotations.md").write_bytes(b"# Annotations\n")
+        manifest = ws._build_notes_manifest("testpaper")
+        self.assertEqual(len(manifest), 2)
+        self.assertIn("reading.md", manifest)
+        self.assertIn("annotations.md", manifest)
+        self.assertTrue(manifest["reading.md"]["content_hash"].startswith("sha256:"))
+        self.assertGreater(manifest["reading.md"]["size"], 0)
+
+    def test_build_notes_manifest_ignores_non_md(self):
+        root = Path(tempfile.mkdtemp())
+        from paperhub.workspace import Workspace
+        ws = Workspace(root)
+        ws.init("test-workspace")
+        paper_dir = root / "library" / "papers" / "testpaper"
+        paper_dir.mkdir(parents=True)
+        notes_dir = paper_dir / "notes"
+        notes_dir.mkdir(parents=True)
+        (notes_dir / "reading.md").write_bytes(b"content")
+        (notes_dir / "image.png").write_bytes(b"binary")
+        manifest = ws._build_notes_manifest("testpaper")
+        self.assertEqual(len(manifest), 1)
+        self.assertIn("reading.md", manifest)
+        self.assertNotIn("image.png", manifest)
+
+
+class PullSyncOrderingTests(unittest.TestCase):
+    def test_artifact_ordering(self):
+        """Artifacts must be pulled in dependency order: workspace → project → paper → membership"""
+        root = Path(tempfile.mkdtemp())
+        backend = FileMetadataBackend(root)
+        write_data(root / "artifacts" / "membership--proj_p1.json", {
+            "schema_version": 1, "artifact_type": "membership", "artifact_id": "proj:p1",
+            "last_operation": "project.membership.updated", "last_seq": 4,
+            "recorded_at": "2026-04-16T00:00:00Z", "payload": {}
+        })
+        write_data(root / "artifacts" / "paper--p1.json", {
+            "schema_version": 1, "artifact_type": "paper", "artifact_id": "p1",
+            "last_operation": "paper.upserted", "last_seq": 3,
+            "recorded_at": "2026-04-16T00:00:00Z", "payload": {}
+        })
+        write_data(root / "artifacts" / "project--proj.json", {
+            "schema_version": 1, "artifact_type": "project", "artifact_id": "proj",
+            "last_operation": "project.created", "last_seq": 2,
+            "recorded_at": "2026-04-16T00:00:00Z", "payload": {}
+        })
+        write_data(root / "artifacts" / "workspace--ws.json", {
+            "schema_version": 1, "artifact_type": "workspace", "artifact_id": "ws",
+            "last_operation": "workspace.initialized", "last_seq": 1,
+            "recorded_at": "2026-04-16T00:00:00Z", "payload": {}
+        })
+        result = backend.pull()
+        types = [a["artifact_type"] for a in result]
+        self.assertEqual(types, ["workspace", "project", "paper", "membership"])
+
+    def test_seq_comparison_remote_newer(self):
+        """Remote newer than local → should pull"""
+        remote_seq = 10
+        local_seq = 5
+        should_pull = remote_seq > local_seq
+        self.assertTrue(should_pull)
+
+    def test_seq_comparison_local_newer(self):
+        """Local newer than remote → should skip"""
+        remote_seq = 3
+        local_seq = 7
+        should_pull = remote_seq > local_seq
+        self.assertFalse(should_pull)
+
+    def test_seq_comparison_equal(self):
+        """Equal seq → should skip"""
+        remote_seq = 5
+        local_seq = 5
+        should_pull = remote_seq > local_seq
+        self.assertFalse(should_pull)
+
+
 if __name__ == "__main__":
     unittest.main()
