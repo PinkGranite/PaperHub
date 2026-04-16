@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PaperHub HUD</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   /* Three-column layout */
   :root {
@@ -388,40 +389,14 @@ async function loadNote(filename) {
   }
 }
 
-// Simple markdown to HTML renderer
+// Markdown renderer using marked.js
 function renderMarkdown(text) {
   if (!text) return "";
-  // Escape HTML first
-  let html = escapeHtml(text);
-  // Code blocks (must be before inline code)
-  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>');
-  // Inline code
-  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // Headers
-  html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
-  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-  // Bold and italic
-  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  // Blockquotes
-  html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
-  // Horizontal rules
-  html = html.replace(/^---$/gm, '<hr>');
-  // Unordered lists
-  html = html.replace(/^[-*] (.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-  // Ordered lists
-  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
-  // Links
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-  // Paragraphs - wrap lines not already wrapped
-  html = html.replace(/^(?!<[a-z]|$)(.+)$/gm, '<p>$1</p>');
-  // Clean up empty paragraphs
-  html = html.replace(/<p><\/p>/g, '');
-  return html;
+  try {
+    return marked.parse(text, { breaks: true, gfm: true });
+  } catch (e) {
+    return escapeHtml(text);
+  }
 }
 
 function renderNoteContent(content, editing) {
