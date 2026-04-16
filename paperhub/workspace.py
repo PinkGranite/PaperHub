@@ -99,6 +99,21 @@ class Workspace:
         if not self.config_path.exists():
             raise FileNotFoundError(f"Workspace is not initialized at {self.root}")
 
+    def _workspace_name(self) -> str:
+        """Return the workspace name from config."""
+        return read_data(self.config_path).get("workspace_name", "")
+
+    def _build_paper_payload(self, manifest: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+        """Build a full paper event payload from manifest, with optional overrides.
+
+        Always includes complete paper fields so PostgreSQL upsert never overwrites
+        data with partial payloads.
+        """
+        payload = {k: v for k, v in manifest.items() if k != "sync"}
+        payload["workspace_name"] = self._workspace_name()
+        payload.update(overrides)
+        return payload
+
     def create_project(self, project_slug: str) -> Path:
         self.require_initialized()
         project_dir = self.projects_dir / slugify(project_slug)
@@ -248,17 +263,15 @@ class Workspace:
         if download_pdf and source["pdf_url"]:
             self.set_pdf_state(paper_id, action="hydrate")
             manifest = read_data(paths.paper_manifest)
+        # Include full manifest minus sync field (sync info comes from event itself)
+        manifest_payload = {k: v for k, v in manifest.items() if k != "sync"}
+        manifest_payload["workspace_name"] = self._workspace_name()
+        manifest_payload["notes"] = self._build_notes_manifest(paper_id)
         self._append_sync_event(
             operation="paper.upserted",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={
-                "revision": manifest["sync"]["revision"],
-                "provider": source["provider"],
-                "availability": manifest["pdf"]["availability"],
-                "projects": manifest["projects"],
-                "notes": self._build_notes_manifest(paper_id),
-            },
+            payload=manifest_payload,
         )
         return manifest
 
@@ -343,7 +356,7 @@ class Workspace:
             operation="paper.projects.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"], "notes": self._build_notes_manifest(paper_id)},
+            payload=self._build_paper_payload(manifest),
         )
 
     def remove_from_project(self, paper_id: str, project_slug: str) -> None:
@@ -368,7 +381,7 @@ class Workspace:
             operation="paper.projects.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "projects": manifest["projects"], "notes": self._build_notes_manifest(paper_id)},
+            payload=self._build_paper_payload(manifest),
         )
 
     def modify_tags(
@@ -409,7 +422,7 @@ class Workspace:
             operation="paper.tags.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "tags": manifest["tags"], "notes": self._build_notes_manifest(paper_id)},
+            payload=self._build_paper_payload(manifest),
         )
         return manifest
 
@@ -448,14 +461,7 @@ class Workspace:
             operation="paper.organized",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={
-                "revision": manifest["sync"]["revision"],
-                "reading": manifest["status"]["reading"],
-                "organization": manifest["status"]["organization"],
-                "type": manifest["type"],
-                "projects": manifest["projects"],
-                "notes": self._build_notes_manifest(paper_id),
-            },
+            payload=self._build_paper_payload(manifest),
         )
         return manifest
 
@@ -547,11 +553,16 @@ class Workspace:
         manifest["sync"]["revision"] += 1
         manifest["sync"]["updated_at"] = utc_now()
         write_data(self.paper_paths(paper_id).paper_manifest, manifest)
+        # Include full manifest (minus sync block) in read events so PostgreSQL
+        # upsert doesn't overwrite paper fields with partial data
+        manifest_payload = {k: v for k, v in manifest.items() if k != "sync"}
+        manifest_payload["workspace_name"] = self._workspace_name()
+        manifest_payload["notes"] = self._build_notes_manifest(paper_id)
         self._append_sync_event(
             operation="paper.read.updated",
             artifact_type="paper",
             artifact_id=paper_id,
-            payload={"revision": manifest["sync"]["revision"], "mode": mode, "notes": self._build_notes_manifest(paper_id)},
+            payload=manifest_payload,
         )
         return note_path
 
@@ -706,13 +717,24 @@ class Workspace:
         adapters = self._sync_adapters()
         remote_artifacts = adapters.metadata.pull(artifact_type=artifact_type)
 
+        # Get local workspace name for filtering
+        config = read_data(self.config_path)
+        local_workspace = config.get("workspace_name", "")
+
         # Order: workspace → project → paper → membership (dependency order)
         ORDER = ["workspace", "project", "paper", "membership"]
         by_type: dict[str, list[dict[str, Any]]] = {t: [] for t in ORDER}
         for artifact in remote_artifacts:
             t = artifact.get("artifact_type")
-            if t in by_type:
-                by_type[t].append(artifact)
+            if t not in by_type:
+                continue
+            # Filter: only this workspace's workspace artifact
+            if t == "workspace" and artifact["artifact_id"] != local_workspace:
+                continue
+            # Filter: paper artifacts must belong to this workspace
+            if t == "paper" and artifact.get("payload", {}).get("workspace_name") != local_workspace:
+                continue
+            by_type[t].append(artifact)
         sorted_artifacts: list[dict[str, Any]] = []
         for t in ORDER:
             sorted_artifacts.extend(sorted(by_type[t], key=lambda a: a["last_seq"]))
@@ -720,6 +742,7 @@ class Workspace:
         pulled: dict[str, int] = {t: 0 for t in ORDER}
         skipped: dict[str, int] = {t: 0 for t in ORDER}
         errors: list[dict[str, Any]] = []
+        pulled_paper_ids: set[str] = set()  # track for membership filtering
 
         for artifact in sorted_artifacts:
             t = artifact["artifact_type"]
@@ -733,14 +756,35 @@ class Workspace:
                     did_pull = self._pull_project_artifact(artifact, force)
                 elif t == "paper":
                     did_pull = self._pull_paper_artifact(artifact, adapters, force)
+                    if did_pull:
+                        pulled_paper_ids.add(aid)
                 elif t == "membership":
-                    did_pull = self._pull_membership_artifact(artifact, force)
+                    # Memberships are handled in second pass — skip here
+                    did_pull = False
                 if did_pull:
                     pulled[t] += 1
                 else:
                     skipped[t] += 1
             except Exception as exc:
                 errors.append({"artifact_type": t, "artifact_id": aid, "error": str(exc)})
+
+        # Second pass: process memberships (now with full pulled_paper_ids)
+        for artifact in sorted_artifacts:
+            if artifact["artifact_type"] != "membership":
+                continue
+            aid = artifact["artifact_id"]
+            did_pull = False
+            try:
+                if ":" in aid:
+                    _, paper_id = aid.split(":", 1)
+                    if paper_id in pulled_paper_ids:
+                        did_pull = self._pull_membership_artifact(artifact, force)
+                if did_pull:
+                    pulled["membership"] += 1
+                else:
+                    skipped["membership"] += 1
+            except Exception as exc:
+                errors.append({"artifact_type": "membership", "artifact_id": aid, "error": str(exc)})
 
         cursor = read_data(self.sync_cursor_path)
         last_pulled_at = utc_now()
@@ -857,6 +901,10 @@ class Workspace:
         adapters = self._sync_adapters()
         metadata_result = adapters.metadata.push(pending)
         blob_result = self._push_hydrated_blobs(adapters)
+        # Push note blobs for any paper in the pending entries
+        for entry in pending:
+            if entry["artifact_type"] == "paper":
+                self._push_notes_blobs(adapters, entry["artifact_id"])
         for seq in metadata_result["success_seqs"]:
             self._clear_retry(seq)
         blocked_blob_ids = {failure["artifact_id"] for failure in blob_result["failures"]}

@@ -115,7 +115,7 @@ class PullSyncIntegrationTests(unittest.TestCase):
             "operation": "paper.upserted",
             "artifact_type": "paper",
             "artifact_id": "testpaper",
-            "payload": {"title": "Updated Title", "authors": [], "year": "2024"},
+            "payload": {"title": "Updated Title", "authors": [], "year": "2024", "workspace_name": "test-workspace"},
         }])
 
         with mock.patch.object(ws, "_sync_adapters", return_value=adapters):
@@ -150,7 +150,7 @@ class PullSyncIntegrationTests(unittest.TestCase):
             "operation": "paper.upserted",
             "artifact_type": "paper",
             "artifact_id": "p1",
-            "payload": {"title": "Paper 1", "authors": [], "year": "2024"},
+            "payload": {"title": "Paper 1", "authors": [], "year": "2024", "workspace_name": "test-workspace"},
         }])
         metadata.push([{
             "seq": 2,
@@ -205,7 +205,7 @@ class PullSyncIntegrationTests(unittest.TestCase):
         metadata.push([{
             "seq": 1, "recorded_at": "2026-04-16T00:00:00Z",
             "operation": "paper.upserted", "artifact_type": "paper",
-            "artifact_id": "p1", "payload": {"title": "Paper 1", "authors": [], "year": "2024"},
+            "artifact_id": "p1", "payload": {"title": "Paper 1", "authors": [], "year": "2024", "workspace_name": "test-workspace"},
         }])
         metadata.push([{
             "seq": 2, "recorded_at": "2026-04-16T00:00:00Z",

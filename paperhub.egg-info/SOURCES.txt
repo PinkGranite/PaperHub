@@ -16,4 +16,6 @@ paperhub.egg-info/entry_points.txt
 paperhub.egg-info/requires.txt
 paperhub.egg-info/top_level.txt
 tests/test_cli.py
+tests/test_sync_pull.py
+tests/test_sync_pull_integration.py
 tests/test_workspace.py
