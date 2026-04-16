@@ -162,6 +162,7 @@ async function api(method, path, body) {
     opts.body = JSON.stringify(body);
   }
   const res = await fetch(API + path, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
@@ -189,15 +190,15 @@ function renderSidebar() {
   // Projects
   const pc = document.getElementById("projects-list");
   pc.innerHTML = projects.map(proj => `
-    <div class="sidebar-item" data-filter="project" data-value="${proj.slug}">
-      <span>🗂️ ${proj.slug}</span>
+    <div class="sidebar-item" data-filter="project" data-value="${escapeHtml(proj.slug)}">
+      <span>🗂️ ${escapeHtml(proj.slug)}</span>
     </div>
   `).join("");
 
   // Tags
   const tc = document.getElementById("tags-list");
   tc.innerHTML = allTags.slice(0, 20).map(tag => `
-    <span class="tag-chip" style="margin:2px;cursor:pointer" data-filter="tag" data-value="${tag}">${tag}</span>
+    <span class="tag-chip" style="margin:2px;cursor:pointer" data-filter="tag" data-value="${escapeHtml(tag)}">${escapeHtml(tag)}</span>
   `).join("");
 
   // Sidebar click handlers
@@ -223,9 +224,12 @@ function renderSidebar() {
 
 function getFiltered() {
   return papers.filter(p => {
-    if (activeFilter.type === "project" && !p.projects.includes(activeFilter.value)) return false;
-    if (activeFilter.type === "status" && p.status?.reading !== activeFilter.value) return false;
-    if (activeFilter.type === "tag" && !p.tags.includes(activeFilter.value)) return false;
+    if (activeFilter.type === "project" && !(p.projects || []).includes(activeFilter.value)) return false;
+    if (activeFilter.type === "status") {
+      const paperStatus = p.status?.reading;
+      if (paperStatus !== activeFilter.value) return false;
+    }
+    if (activeFilter.type === "tag" && !(p.tags || []).includes(activeFilter.value)) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       if (!p.title.toLowerCase().includes(q) && !(p.authors || []).join(" ").toLowerCase().includes(q)) return false;
@@ -242,11 +246,11 @@ function renderPaperList() {
     const badgeClass = avail === "hydrated-local" ? "hydrated" : avail === "remote-available" ? "remote" : "";
     const selected = selectedPaper?.paper_id === p.paper_id ? "selected" : "";
     return `
-      <div class="paper-card ${selected}" data-id="${p.paper_id}">
-        <div class="paper-card-title">${p.title}</div>
-        <div class="paper-card-meta">${(p.authors || []).slice(0, 3).join(", ")}${(p.authors || []).length > 3 ? " et al." : ""} · ${p.year || "—"}</div>
+      <div class="paper-card ${selected}" data-id="${escapeHtml(p.paper_id)}">
+        <div class="paper-card-title">${escapeHtml(p.title)}</div>
+        <div class="paper-card-meta">${escapeHtml((p.authors || []).slice(0, 3).join(", "))}${(p.authors || []).length > 3 ? " et al." : ""} · ${p.year || "—"}</div>
         <div class="paper-card-tags">
-          ${(p.tags || []).slice(0, 4).map(t => `<span class="tag-chip ${badgeClass}">${t}</span>`).join("")}
+          ${(p.tags || []).slice(0, 4).map(t => `<span class="tag-chip ${badgeClass}">${escapeHtml(t)}</span>`).join("")}
         </div>
       </div>
     `;
@@ -273,26 +277,26 @@ function renderDetail() {
   const avail = p.pdf?.availability;
   const hydrated = avail === "hydrated-local";
   const pdfBtn = hydrated
-    ? `<button class="pdf-btn" onclick="openPdf('${p.paper_id}')">📄 Open PDF</button>`
+    ? `<button class="pdf-btn" data-paper-id="${escapeHtml(p.paper_id)}" onclick="openPdf(this.dataset.paperId)">📄 Open PDF</button>`
     : `<button class="pdf-btn" disabled title="PDF not available locally">📄 PDF not available</button>`;
 
   const statusClass = { unread: "status-unread", reading: "status-reading", read: "status-read" }[p.status?.reading] || "status-unread";
   const statusLabel = { unread: "📥 Unread", reading: "📖 Reading", read: "✅ Read" }[p.status?.reading] || "📥 Unread";
 
   container.innerHTML = `
-    <div class="detail-title">${p.title}</div>
-    <div class="detail-meta">${(p.authors || []).join(", ")} · ${p.year || "—"} ${p.venue ? `· ${p.venue}` : ""}</div>
+    <div class="detail-title">${escapeHtml(p.title)}</div>
+    <div class="detail-meta">${escapeHtml((p.authors || []).join(", "))} · ${p.year || "—"} ${p.venue ? `· ${escapeHtml(p.venue)}` : ""}</div>
     <div class="detail-section">
       <h4>Abstract</h4>
-      <p class="detail-abstract">${p.abstract || "No abstract available."}</p>
+      <p class="detail-abstract">${escapeHtml(p.abstract || "No abstract available.")}</p>
     </div>
     <div class="detail-section">
       <h4>Tags</h4>
       <div class="detail-tags">
         ${(p.tags || []).map(t => `
           <span class="detail-tag">
-            ${t}
-            <span class="remove" onclick="removeTag('${t}')">×</span>
+            ${escapeHtml(t)}
+            <span class="remove" data-tag="${escapeHtml(t)}" onclick="removeTag(this.dataset.tag)">×</span>
           </span>
         `).join("")}
         <input type="text" id="add-tag-input" placeholder="Add tag..." onkeydown="handleAddTag(event)">
@@ -404,14 +408,18 @@ async function handleAddTag(event) {
 }
 
 async function openPdf(paperId) {
-  const data = await api("GET", `/api/pdf/${paperId}/paper.pdf`);
-  if (data.content) {
-    const binary = atob(data.content);
-    const arr = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
-    const blob = new Blob([arr], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank");
+  try {
+    const data = await api("GET", `/api/pdf/${paperId}/paper.pdf`);
+    if (data.content) {
+      const binary = atob(data.content);
+      const arr = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+      const blob = new Blob([arr], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    }
+  } catch (e) {
+    showToast("Failed to open PDF", "error");
   }
 }
 
