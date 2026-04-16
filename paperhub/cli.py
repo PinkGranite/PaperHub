@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from ..workspace import Workspace
+from paperhub.workspace import Workspace
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "hud":
-        from .hud import main as hud_main
+        from paperhub.hud import main as hud_main
         return hud_main(["--port", str(args.port), "--host", args.host, "--open"] if args.open else [])
 
     workspace = Workspace(Path(args.workspace))

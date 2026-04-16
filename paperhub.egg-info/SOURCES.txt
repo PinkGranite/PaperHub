@@ -3,7 +3,6 @@ README.md
 pyproject.toml
 paperhub/__init__.py
 paperhub/bibtex.py
-paperhub/cli.py
 paperhub/formats.py
 paperhub/providers.py
 paperhub/runtime.py
@@ -16,6 +15,7 @@ paperhub.egg-info/entry_points.txt
 paperhub.egg-info/requires.txt
 paperhub.egg-info/top_level.txt
 tests/test_cli.py
+tests/test_cli_hud.py
 tests/test_sync_pull.py
 tests/test_sync_pull_integration.py
 tests/test_workspace.py

@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     # Import here to avoid circular deps — Workspace lives in paperhub.workspace
-    from ..workspace import Workspace
+    from paperhub.workspace import Workspace
     from pathlib import Path
     import webbrowser
 
@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     ws = Workspace(workspace_root)
     ws.require_initialized()
 
-    from .server import run_server
+    from paperhub.web.server import run_server
     if args.open:
         url = f"http://{args.host}:{args.port}"
         webbrowser.open(url)

@@ -1,6 +1,6 @@
 """Tests for paperhub hud CLI."""
 from __future__ import annotations
-from paperhub.cli.hud import build_parser
+from paperhub.hud import build_parser
 
 
 def test_hud_parser_defaults():
