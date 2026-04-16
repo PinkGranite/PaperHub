@@ -282,8 +282,9 @@ class Workspace:
             "annotations.md": "# Annotations\n\n",
             "artifacts/summary.md": "# Summary\n\n",
         }
+        # All notes go in notes_dir, not at paper root
         for relpath, content in defaults.items():
-            target = paths.paper_dir / relpath
+            target = paths.notes_dir / relpath
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists():
                 target.write_text(content, encoding="utf-8")
