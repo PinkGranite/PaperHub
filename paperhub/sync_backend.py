@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -321,13 +322,19 @@ class PostgresMetadataBackend:
             with conn.cursor() as cur:
                 cur.execute(query, params)
                 rows = cur.fetchall()
+
+        def _fmt_datetime(value: Any) -> str:
+            if isinstance(value, datetime):
+                return value.isoformat().replace("+00:00", "Z")
+            return str(value)
+
         return [
             {
                 "artifact_type": row[0],
                 "artifact_id": row[1],
                 "last_seq": row[2],
                 "last_operation": row[3],
-                "recorded_at": row[4],
+                "recorded_at": _fmt_datetime(row[4]),
                 "payload": json.loads(row[5]) if isinstance(row[5], str) else row[5],
             }
             for row in rows
