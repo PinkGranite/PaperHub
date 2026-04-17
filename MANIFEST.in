@@ -1,0 +1,1 @@
+recursive-include paperhub/web/static *.html *.js *.css
