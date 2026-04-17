@@ -7,6 +7,7 @@ from typing import Any
 
 from ..workspace import Workspace
 from ..formats import read_data
+from ..bibtex import slugify
 
 
 def _json_response(data: dict[str, Any], status: int = 200) -> tuple[dict[str, Any], int]:
@@ -144,6 +145,54 @@ def get_project_papers(workspace: Workspace, slug: str) -> tuple[dict[str, Any],
                 "availability": m["pdf"]["availability"],
             })
     return _json_response({"schema_version": 1, "papers": papers})
+
+
+# --- Project Notes ---
+
+
+def get_project_notes(workspace: Workspace, slug: str) -> tuple[dict[str, Any], int]:
+    """List all notes in a project."""
+    try:
+        notes = workspace.list_project_notes(slug)
+    except FileNotFoundError:
+        return _error(f"Project not found: {slug}", 404)
+    return _json_response({"schema_version": 1, "notes": notes})
+
+
+def get_project_note(workspace: Workspace, slug: str, name: str) -> tuple[dict[str, Any], int]:
+    """Get a specific note's content."""
+    project_dir = workspace.projects_dir / slugify(slug)
+    note_path = project_dir / "notes" / name
+    if not note_path.exists():
+        return _error(f"Note not found: {name}", 404)
+    content = note_path.read_text(encoding="utf-8")
+    return _text_response(content, 200, "text/markdown; charset=utf-8")
+
+
+def put_project_note(workspace: Workspace, slug: str, name: str, body: str) -> tuple[dict[str, Any], int]:
+    """Create or update a note."""
+    # Strip .md extension since add_project_note adds it
+    note_name = name[:-3] if name.endswith(".md") else name
+    try:
+        path = workspace.add_project_note(slug, note_name, body)
+    except FileNotFoundError:
+        return _error(f"Project not found: {slug}", 404)
+    except Exception as exc:
+        return _error(f"Failed to write note: {exc}", 500)
+    return _json_response({"schema_version": 1, "saved": True, "path": str(path)})
+
+
+def delete_project_note_route(workspace: Workspace, slug: str, name: str) -> tuple[dict[str, Any], int]:
+    """Delete a note."""
+    # Strip .md extension since delete_project_note adds it
+    note_name = name[:-3] if name.endswith(".md") else name
+    try:
+        workspace.delete_project_note(slug, note_name)
+    except FileNotFoundError as exc:
+        return _error(str(exc), 404)
+    except Exception as exc:
+        return _error(f"Failed to delete note: {exc}", 500)
+    return _json_response({"schema_version": 1, "deleted": True})
 
 
 # --- Workspace ---

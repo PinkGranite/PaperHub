@@ -68,6 +68,21 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
         m_proj = re.match(r"^/api/projects/([^/]+)/papers$", path)
         if method == "GET" and m_proj:
             return routes.get_project_papers(ws, m_proj.group(1))
+        # Project notes: list all notes
+        m_notes = re.match(r"^/api/projects/([^/]+)/notes$", path)
+        if method == "GET" and m_notes:
+            return routes.get_project_notes(ws, m_notes.group(1))
+        if method not in ("GET", "PUT", "DELETE") and m_notes:
+            return {"error": "Method not allowed"}, 405
+        # Project notes: get/put/delete individual note
+        m_note = re.match(r"^/api/projects/([^/]+)/notes/(.+)$", path)
+        if method == "GET" and m_note:
+            return routes.get_project_note(ws, m_note.group(1), m_note.group(2))
+        if method == "PUT" and m_note:
+            body = self._read_body()
+            return routes.put_project_note(ws, m_note.group(1), m_note.group(2), body)
+        if method == "DELETE" and m_note:
+            return routes.delete_project_note_route(ws, m_note.group(1), m_note.group(2))
         if method == "GET" and re.match(r"^/api/workspace/info$", path):
             return routes.workspace_info(ws)
         m_pdf = re.match(r"^/api/pdf/([^/]+)/(.+)$", path)
