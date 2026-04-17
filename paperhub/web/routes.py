@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 from typing import Any
+from urllib.parse import unquote
 
 from ..workspace import Workspace
 from ..formats import read_data
@@ -97,6 +98,7 @@ def add_tag(workspace: Workspace, paper_id: str, tag: str) -> tuple[dict[str, An
 
 
 def remove_tag(workspace: Workspace, paper_id: str, tag: str) -> tuple[dict[str, Any], int]:
+    tag = unquote(tag)
     try:
         result = workspace.modify_tags(paper_id=paper_id, add=[], remove=[tag], project=None)
     except KeyError:
