@@ -203,9 +203,14 @@ async function init() {
 function renderSidebar() {
   // Projects
   const pc = document.getElementById("projects-list");
-  pc.innerHTML = projects.map(proj => `
+  const allPapersItem = `
+    <div class="sidebar-item" data-filter="project" data-value="__all__">
+      <span>📚 All Papers</span>
+    </div>
+  `;
+  pc.innerHTML = allPapersItem + projects.map(proj => `
     <div class="sidebar-item" data-filter="project" data-value="${escapeHtml(proj.slug)}">
-      <span>🗂️ ${escapeHtml(proj.slug)}</span>
+      <span>🗂️ ${escapeHtml(proj.name || proj.slug)}</span>
     </div>
   `).join("");
 
@@ -223,11 +228,26 @@ function renderSidebar() {
 
       // Handle project clicks - show project detail
       if (type === "project") {
-        if (selectedProject === value) {
+        if (value === "__all__") {
+          // "All Papers" pseudo-project
+          if (selectedProject === "__all__") {
+            selectedProject = null;
+            selectedPaper = null;
+            activeFilter = { type: null, value: null };
+            currentProjectPapers = [];
+          } else {
+            selectedProject = "__all__";
+            selectedPaper = null;
+            activeFilter = { type: null, value: null };
+            currentProjectNotes = [];
+            currentProjectPapers = papers;
+          }
+        } else if (selectedProject === value) {
           // Toggle off
           selectedProject = null;
           selectedPaper = null;
           activeFilter = { type: null, value: null };
+          currentProjectPapers = [];
         } else {
           selectedProject = value;
           selectedPaper = null;
@@ -410,9 +430,24 @@ function buildNotesTabs(notesManifest) {
 
 // Project Detail Functions
 function renderProjectDetail() {
+  const detail = document.getElementById("detail");
+
+  if (selectedProject === "__all__") {
+    detail.innerHTML = `
+      <h2 class="detail-title">All Papers</h2>
+      <p class="detail-meta">${papers.length} papers in workspace</p>
+      <div class="detail-section"><h4>Papers (${currentProjectPapers.length})</h4>
+      ${currentProjectPapers.length === 0 ? '<p class="muted">No papers</p>' : `<div class="paper-list">${currentProjectPapers.map(paper => `<div class="paper-card" onclick="selectPaper('${escapeHtml(paper.paper_id)}')" style="cursor:pointer">
+        <div class="paper-card-title">${escapeHtml(paper.title || paper.paper_id)}</div>
+        <div class="paper-card-meta">${escapeHtml((paper.authors || []).slice(0, 3).join(", "))}${(paper.authors || []).length > 3 ? " et al." : ""}</div>
+      </div>`).join("")}</div>`}
+      </div>
+    `;
+    return;
+  }
+
   const project = projects.find(p => p.slug === selectedProject);
   if (!project) return;
-  const detail = document.getElementById("detail");
 
   let html = `<h2 class="detail-title">Project: ${escapeHtml(project.name)}</h2>`;
   html += `<p class="detail-meta">${escapeHtml(project.description || '')}</p>`;
@@ -622,7 +657,7 @@ function updateBibtexButton() {
 }
 
 async function extractBibtex() {
-  const project = selectedProject;
+  const project = selectedProject === "__all__" ? null : selectedProject;
   const path = project ? `/api/extract/bib/${project}` : "/api/extract/bib";
   const data = await api(path);
   if (data.error) { showToast("Failed to extract BibTeX: " + data.error, "error"); return; }
