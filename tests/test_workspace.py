@@ -638,6 +638,49 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(repeated["pdf"]["content_hash"], hydrated_before["content_hash"])
         self.assertTrue(self.workspace.paper_paths(manifest["paper_id"]).pdf_path.exists())
 
+    def test_add_project_note(self) -> None:
+        self.workspace.create_project("my-project")
+        note_path = self.workspace.add_project_note("my-project", "research-ideas", "# Research Ideas\n\nSome ideas.")
+        assert note_path.exists()
+        assert "Research Ideas" in note_path.read_text()
+        # Verify sync event was appended
+        status = self.workspace.sync_status()
+        ops = [e["operation"] for e in status["pending_operations"]]
+        assert "project.note.created" in ops
+
+    def test_list_project_notes(self) -> None:
+        self.workspace.create_project("my-project")
+        self.workspace.add_project_note("my-project", "note1", "# Note 1")
+        self.workspace.add_project_note("my-project", "note2", "# Note 2")
+        notes = self.workspace.list_project_notes("my-project")
+        assert len(notes) == 2
+        assert {n["name"] for n in notes} == {"note1", "note2"}
+        # overview.md should be excluded
+        names = [n["name"] for n in notes]
+        assert "overview" not in names
+
+    def test_delete_project_note(self) -> None:
+        self.workspace.create_project("my-project")
+        self.workspace.add_project_note("my-project", "note1", "# Note 1")
+        self.workspace.delete_project_note("my-project", "note1")
+        notes = self.workspace.list_project_notes("my-project")
+        assert len(notes) == 0
+        status = self.workspace.sync_status()
+        ops = [e["operation"] for e in status["pending_operations"]]
+        assert "project.note.deleted" in ops
+
+    def test_add_project_note_slugifies_name(self) -> None:
+        self.workspace.create_project("my-project")
+        note_path = self.workspace.add_project_note("my-project", "My Research Notes", "# Title")
+        assert note_path.name == "my-research-notes.md"
+
+    def test_add_project_note_overwrites_on_duplicate(self) -> None:
+        self.workspace.create_project("my-project")
+        self.workspace.add_project_note("my-project", "note1", "# V1")
+        self.workspace.add_project_note("my-project", "note1", "# V2")
+        notes = self.workspace.list_project_notes("my-project")
+        assert len(notes) == 1
+
 
 if __name__ == "__main__":
     unittest.main()

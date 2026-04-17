@@ -385,6 +385,58 @@ class Workspace:
             payload=self._build_paper_payload(manifest),
         )
 
+    def add_project_note(self, project_slug: str, note_name: str, content: str) -> Path:
+        """Add or overwrite a markdown note in a project."""
+        project_dir = self.projects_dir / slugify(project_slug)
+        if not project_dir.exists():
+            raise FileNotFoundError(f"Project {project_slug} does not exist")
+        notes_dir = project_dir / "notes"
+        notes_dir.mkdir(exist_ok=True)
+        slugified_name = slugify(note_name)
+        note_path = notes_dir / f"{slugified_name}.md"
+        note_path.write_text(content, encoding="utf-8")
+        self._append_sync_event(
+            operation="project.note.created",
+            artifact_type="note",
+            artifact_id=f"{slugify(project_slug)}:{slugified_name}",
+            payload={"project": slugify(project_slug), "note_name": slugified_name, "size": len(content)},
+        )
+        return note_path
+
+    def list_project_notes(self, project_slug: str) -> list[dict[str, Any]]:
+        """List all notes in a project (excludes overview.md)."""
+        project_dir = self.projects_dir / slugify(project_slug)
+        notes_dir = project_dir / "notes"
+        if not notes_dir.exists():
+            return []
+        notes = []
+        for note_path in sorted(notes_dir.glob("*.md")):
+            if note_path.name == "overview.md":
+                continue
+            stat = note_path.stat()
+            notes.append({
+                "name": note_path.stem,
+                "path": str(note_path.relative_to(self.root)),
+                "size": stat.st_size,
+                "modified": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+            })
+        return notes
+
+    def delete_project_note(self, project_slug: str, note_name: str) -> None:
+        """Delete a note from a project."""
+        project_dir = self.projects_dir / slugify(project_slug)
+        slugified_name = slugify(note_name)
+        note_path = project_dir / "notes" / f"{slugified_name}.md"
+        if not note_path.exists():
+            raise FileNotFoundError(f"Note {note_name} does not exist in project {project_slug}")
+        note_path.unlink()
+        self._append_sync_event(
+            operation="project.note.deleted",
+            artifact_type="note",
+            artifact_id=f"{slugify(project_slug)}:{slugified_name}",
+            payload={"project": slugify(project_slug), "note_name": slugified_name},
+        )
+
     def modify_tags(
         self,
         *,
