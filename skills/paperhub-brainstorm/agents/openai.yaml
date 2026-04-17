@@ -1,0 +1,7 @@
+interface:
+  display_name: "PaperHub Brainstorm"
+  short_description: "Brainstorm with AI in project context"
+  default_prompt: "Use $paperhub-brainstorm to have an AI discussion in the context of a PaperHub project."
+
+policy:
+  allow_implicit_invocation: true
