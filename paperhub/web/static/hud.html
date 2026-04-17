@@ -570,6 +570,8 @@ async function removeTag(tag) {
   if (res.error) { showToast("Failed to remove tag: " + res.error, "error"); return; }
   selectedPaper.tags = res.tags || [];
   renderDetail();
+  renderPaperList();
+  renderSidebar();
   showToast(`Tag "${tag}" removed`, "success");
 }
 
@@ -584,6 +586,7 @@ async function handleAddTag(event) {
   if (!allTags.includes(tag)) { allTags.push(tag); allTags.sort(); }
   input.value = "";
   renderDetail();
+  renderPaperList();
   renderSidebar();
   showToast(`Tag "${tag}" added`, "success");
 }
