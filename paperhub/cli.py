@@ -64,6 +64,21 @@ def build_parser() -> argparse.ArgumentParser:
     extract_bib.add_argument("--paper-id")
     extract_bib.add_argument("--output-name")
 
+    add_note = subparsers.add_parser("add-note")
+    add_note.add_argument("--workspace", required=True)
+    add_note.add_argument("--project", required=True)
+    add_note.add_argument("--name", required=True)
+    add_note.add_argument("--content", required=True)
+
+    list_notes = subparsers.add_parser("list-notes")
+    list_notes.add_argument("--workspace", required=True)
+    list_notes.add_argument("--project", required=True)
+
+    delete_note = subparsers.add_parser("delete-note")
+    delete_note.add_argument("--workspace", required=True)
+    delete_note.add_argument("--project", required=True)
+    delete_note.add_argument("--name", required=True)
+
     sync_status = subparsers.add_parser("sync-status")
     sync_status.add_argument("--workspace", required=True)
 
@@ -217,6 +232,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "extract-bib":
         print(workspace.extract_bib(project=args.project, paper_id=args.paper_id, output_name=args.output_name))
+        return 0
+    if args.command == "add-note":
+        ws = Workspace(Path(args.workspace))
+        path = ws.add_project_note(args.project, args.name, args.content)
+        print(f"Note created: {path}")
+        return 0
+    if args.command == "list-notes":
+        ws = Workspace(Path(args.workspace))
+        notes = ws.list_project_notes(args.project)
+        for note in notes:
+            print(f"{note['name']}: {note['path']} ({note['size']} bytes)")
+        return 0
+    if args.command == "delete-note":
+        ws = Workspace(Path(args.workspace))
+        ws.delete_project_note(args.project, args.name)
+        print(f"Note deleted from project {args.project}")
         return 0
     if args.command == "sync-status":
         print(json.dumps(workspace.sync_status(), indent=2))
