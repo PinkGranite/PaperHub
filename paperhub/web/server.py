@@ -148,6 +148,7 @@ def run_server(ws: Workspace, *, host: str = "127.0.0.1", port: int = 8765) -> N
     Handler.workspace = ws
     Handler.static_dir = static_dir
 
+    socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer((host, port), Handler) as httpd:
         print(f"PaperHub HUD running at http://{host}:{port}/", file=sys.stderr)
         print(f"Workspace: {ws.root}", file=sys.stderr)
