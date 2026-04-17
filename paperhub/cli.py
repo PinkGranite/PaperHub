@@ -79,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     delete_note.add_argument("--project", required=True)
     delete_note.add_argument("--name", required=True)
 
+    list_papers = subparsers.add_parser("list-papers")
+    list_papers.add_argument("--workspace", required=True)
+    list_papers.add_argument("--project")
+
     sync_status = subparsers.add_parser("sync-status")
     sync_status.add_argument("--workspace", required=True)
 
@@ -248,6 +252,13 @@ def main(argv: list[str] | None = None) -> int:
         ws = Workspace(Path(args.workspace))
         ws.delete_project_note(args.project, args.name)
         print(f"Note deleted from project {args.project}")
+        return 0
+    if args.command == "list-papers":
+        ws = Workspace(Path(args.workspace))
+        papers = ws.list_papers(project=args.project) if args.project else ws.list_papers()
+        for paper in papers:
+            title = paper.get("title", paper.get("paper_id", "Untitled"))
+            print(f"{paper['paper_id']}: {title}")
         return 0
     if args.command == "sync-status":
         print(json.dumps(workspace.sync_status(), indent=2))

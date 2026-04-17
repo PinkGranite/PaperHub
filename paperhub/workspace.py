@@ -619,11 +619,16 @@ class Workspace:
         )
         return note_path
 
-    def list_papers(self) -> list[dict[str, Any]]:
+    def list_papers(self, *, project: str | None = None) -> list[dict[str, Any]]:
+        """List papers, optionally filtered by project membership."""
         self.require_initialized()
         manifests = []
         for manifest_path in sorted(self.library_dir.glob("*/paper.yaml")):
-            manifests.append(read_data(manifest_path))
+            item = read_data(manifest_path)
+            if project:
+                if slugify(project) not in item.get("projects", []):
+                    continue
+            manifests.append(item)
         return manifests
 
     def search_papers(self, *, query: str | None, tag: str | None, project: str | None) -> list[dict[str, Any]]:

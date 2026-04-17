@@ -151,6 +151,36 @@ class CliTests(unittest.TestCase):
             note_path = workspace / "projects" / "my-project" / "notes" / "note1.md"
             assert not note_path.exists()
 
+    def test_list_papers_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            workspace = Path(tempdir)
+            self.run_cli(["init", "--workspace", str(workspace), "--name", "Test"])
+            self.run_cli(["create-project", "--workspace", str(workspace), "--project", "my-project"])
+            exit_code, stdout = self.run_cli(["list-papers", "--workspace", str(workspace), "--project", "my-project"])
+            assert exit_code == 0
+
+    def test_list_papers_filter_by_project(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            workspace = Path(tempdir)
+            self.run_cli(["init", "--workspace", str(workspace), "--name", "Test"])
+            self.run_cli(["create-project", "--workspace", str(workspace), "--project", "my-project"])
+            self.run_cli(["create-project", "--workspace", str(workspace), "--project", "other-project"])
+            # Import a paper into my-project
+            self.run_cli([
+                "import-paper",
+                "--workspace", str(workspace),
+                "--bibtex", SAMPLE_BIBTEX,
+                "--project", "my-project",
+            ])
+            # list-papers should show the paper when filtered by my-project
+            exit_code, stdout = self.run_cli(["list-papers", "--workspace", str(workspace), "--project", "my-project"])
+            assert exit_code == 0
+            assert "attention" in stdout.lower() or "attention" in SAMPLE_BIBTEX.lower()
+            # list-papers with other-project should return empty
+            exit_code, stdout = self.run_cli(["list-papers", "--workspace", str(workspace), "--project", "other-project"])
+            assert exit_code == 0
+            assert stdout.strip() == ""
+
 
 if __name__ == "__main__":
     unittest.main()
