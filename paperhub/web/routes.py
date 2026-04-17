@@ -211,6 +211,22 @@ def workspace_info(workspace: Workspace) -> tuple[dict[str, Any], int]:
     })
 
 
+def extract_bibtex(workspace: Workspace, project: str | None = None) -> tuple[dict[str, Any], int]:
+    try:
+        output_path = workspace.extract_bib(project=project)
+        with open(output_path, "rb") as f:
+            content = f.read()
+        b64 = base64.b64encode(content).decode("ascii")
+        return _json_response({
+            "schema_version": 1,
+            "filename": output_path.name,
+            "content": b64,
+            "size": len(content),
+        })
+    except Exception as exc:
+        return _error(f"Failed to extract BibTeX: {exc}", 500)
+
+
 def serve_pdf(workspace: Workspace, paper_id: str, filename: str) -> tuple[dict[str, Any], int]:
     paths = workspace.paper_paths(paper_id)
     pdf_path = paths.pdf_path

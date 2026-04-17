@@ -19,6 +19,8 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
     static_dir: Path
 
     def do_GET(self) -> None:
+        import sys
+        print(f"[DEBUG] do_GET: path={self.path}", file=sys.stderr)
         if self.path.startswith("/static/"):
             return self.serve_static()
         if self.path == "/" or self.path == "":
@@ -85,16 +87,23 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
             return routes.delete_project_note(ws, m_note.group(1), m_note.group(2))
         if method == "GET" and re.match(r"^/api/workspace/info$", path):
             return routes.workspace_info(ws)
+        m_bib = re.match(r"^/api/extract/bib(?:/([^/]+))?$", path)
+        if method == "GET" and m_bib:
+            project = m_bib.group(1) if m_bib.group(1) else None
+            return routes.extract_bibtex(ws, project=project)
         m_pdf = re.match(r"^/api/pdf/([^/]+)/(.+)$", path)
         if method == "GET" and m_pdf:
             return routes.serve_pdf(ws, m_pdf.group(1), m_pdf.group(2))
         return {"error": "Not found"}, 404
 
     def serve_static(self) -> None:
+        import sys
         rel_path = self.path[len("/static/"):]
+        print(f"[DEBUG] serve_static: path={self.path}, rel_path={rel_path}, static_dir={self.static_dir}", file=sys.stderr)
         if rel_path == "hud" or rel_path == "hud.html":
             rel_path = "hud.html"
         file_path = (self.static_dir / rel_path).resolve()
+        print(f"[DEBUG] file_path={file_path}, exists={file_path.exists()}", file=sys.stderr)
         if not str(file_path).startswith(str(self.static_dir.resolve())):
             self.send_error(403, "Forbidden")
             return

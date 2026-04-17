@@ -105,6 +105,7 @@
 <div id="header">
   <h1>PaperHub HUD</h1>
   <span class="subtitle" id="workspace-name"></span>
+  <button id="extract-bib-btn" onclick="extractBibtex()" style="margin-left:auto;background:#fff;color:var(--accent);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px">Extract BibTeX</button>
 </div>
 
 <div id="app">
@@ -601,6 +602,28 @@ async function openPdf(paperId) {
     const blob = new Blob([arr], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank");
+  }
+}
+
+async function extractBibtex() {
+  const project = selectedProject;
+  const path = project ? `/api/extract/bib/${project}` : "/api/extract/bib";
+  const data = await api(path);
+  if (data.error) { showToast("Failed to extract BibTeX: " + data.error, "error"); return; }
+  if (data.content) {
+    const binary = atob(data.content);
+    const arr = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+    const blob = new Blob([arr], { type: "application/x-bibtex" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = data.filename || "papers.bib";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("BibTeX extracted", "success");
   }
 }
 
