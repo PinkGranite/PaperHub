@@ -213,7 +213,7 @@ def workspace_info(workspace: Workspace) -> tuple[dict[str, Any], int]:
 
 def extract_bibtex(workspace: Workspace, project: str | None = None) -> tuple[dict[str, Any], int]:
     try:
-        output_path = workspace.extract_bib(project=project)
+        output_path = workspace.extract_bib(project=project, paper_id=None)
         with open(output_path, "rb") as f:
             content = f.read()
         b64 = base64.b64encode(content).decode("ascii")
