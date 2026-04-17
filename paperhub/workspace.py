@@ -678,6 +678,8 @@ class Workspace:
         return needle in "\n".join(text_parts).lower()
 
     def extract_bib(self, *, project: str | None, paper_id: str | None, output_name: str | None = None) -> Path:
+        # Note: Only reads source.bib from paper directories.
+        # Project notes (in projects/<slug>/notes/) are NOT included in BibTeX exports.
         if paper_id:
             paper_ids = [paper_id]
             default_name = paper_id
