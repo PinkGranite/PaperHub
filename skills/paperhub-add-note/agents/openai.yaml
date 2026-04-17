@@ -1,0 +1,7 @@
+interface:
+  display_name: "PaperHub Add Note"
+  short_description: "Add a markdown note to a project"
+  default_prompt: "Use $paperhub-add-note to add a markdown note to a PaperHub project."
+
+policy:
+  allow_implicit_invocation: true
