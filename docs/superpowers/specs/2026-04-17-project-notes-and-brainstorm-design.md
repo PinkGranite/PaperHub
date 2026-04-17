@@ -162,7 +162,7 @@ A separate-context AI discussion session in the context of a specific project. A
 4. Engage in discussion
 5. After discussion: remind user they can use `paperhub-add-note` to save insights
 
-**Context isolation:** Each brainstorm invocation is fresh — no carry-over from previous sessions.
+**Context isolation:** Each brainstorm invocation is fresh — no carry-over from previous sessions. The agent retains full tool access (can read PDFs, notes, search papers, etc.), but the session is isolated from the main workspace's conversation history and any side effects. No changes are made to the workspace until the user explicitly invokes `paperhub-add-note`.
 
 ### Skill: `paperhub-add-note`
 
@@ -228,4 +228,3 @@ Skills: paperhub-brainstorm, paperhub-add-note (invoke CLI internally)
 
 1. **Note name uniqueness:** Should note names be unique within a project? (Yes — use filename as key, overwrite on duplicate name)
 2. **Note name format:** User provides free-form name, we slugify. Acceptable?
-3. **Brainstorm context:** Should brainstorm load paper PDFs or just metadata? (Metadata only — no PDF reading in brainstorm)
