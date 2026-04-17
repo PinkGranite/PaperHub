@@ -604,8 +604,10 @@ async function handleAddTag(event) {
   const res = await api(`/api/papers/${selectedPaper.paper_id}/tags`, { method: "POST", body: { tag } });
   if (res.error) { showToast("Failed to add tag: " + res.error, "error"); return; }
   selectedPaper.tags = res.tags || [];
+  if (!allTags.includes(tag)) { allTags.push(tag); allTags.sort(); }
   input.value = "";
   renderDetail();
+  renderSidebar();
   showToast(`Tag "${tag}" added`, "success");
 }
 
