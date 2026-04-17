@@ -82,7 +82,7 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
             body = self._read_body()
             return routes.put_project_note(ws, m_note.group(1), m_note.group(2), body)
         if method == "DELETE" and m_note:
-            return routes.delete_project_note_route(ws, m_note.group(1), m_note.group(2))
+            return routes.delete_project_note(ws, m_note.group(1), m_note.group(2))
         if method == "GET" and re.match(r"^/api/workspace/info$", path):
             return routes.workspace_info(ws)
         m_pdf = re.match(r"^/api/pdf/([^/]+)/(.+)$", path)

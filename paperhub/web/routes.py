@@ -161,6 +161,8 @@ def get_project_notes(workspace: Workspace, slug: str) -> tuple[dict[str, Any], 
 
 def get_project_note(workspace: Workspace, slug: str, name: str) -> tuple[dict[str, Any], int]:
     """Get a specific note's content."""
+    if not name.endswith(".md") or ".." in name or "/" in name:
+        return _error("Invalid filename", 400)
     project_dir = workspace.projects_dir / slugify(slug)
     note_path = project_dir / "notes" / name
     if not note_path.exists():
@@ -182,7 +184,7 @@ def put_project_note(workspace: Workspace, slug: str, name: str, body: str) -> t
     return _json_response({"schema_version": 1, "saved": True, "path": str(path)})
 
 
-def delete_project_note_route(workspace: Workspace, slug: str, name: str) -> tuple[dict[str, Any], int]:
+def delete_project_note(workspace: Workspace, slug: str, name: str) -> tuple[dict[str, Any], int]:
     """Delete a note."""
     # Strip .md extension since delete_project_note adds it
     note_name = name[:-3] if name.endswith(".md") else name
