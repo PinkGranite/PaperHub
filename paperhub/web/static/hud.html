@@ -105,7 +105,7 @@
 <div id="header">
   <h1>PaperHub HUD</h1>
   <span class="subtitle" id="workspace-name"></span>
-  <button id="extract-bib-btn" onclick="extractBibtex()" style="margin-left:auto;background:#fff;color:var(--accent);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px">Extract BibTeX</button>
+  <button id="extract-bib-btn" onclick="extractBibtex()" disabled style="margin-left:auto;background:#ccc;color:#888;border:none;padding:6px 12px;border-radius:4px;cursor:not-allowed;font-size:12px">Extract BibTeX</button>
 </div>
 
 <div id="app">
@@ -248,6 +248,7 @@ function renderSidebar() {
         });
         renderPaperList();
         renderDetail();
+        updateBibtexButton();
         return;
       }
 
@@ -602,6 +603,21 @@ async function openPdf(paperId) {
     const blob = new Blob([arr], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank");
+  }
+}
+
+function updateBibtexButton() {
+  const btn = document.getElementById("extract-bib-btn");
+  const enabled = selectedProject && currentProjectPapers && currentProjectPapers.length > 0;
+  btn.disabled = !enabled;
+  if (enabled) {
+    btn.style.background = "#fff";
+    btn.style.color = "var(--accent)";
+    btn.style.cursor = "pointer";
+  } else {
+    btn.style.background = "#ccc";
+    btn.style.color = "#888";
+    btn.style.cursor = "not-allowed";
   }
 }
 
