@@ -552,7 +552,11 @@ function cancelNoteEdit() {
 async function saveNote() {
   if (!selectedPaper || !currentNoteFile) return;
   const content = document.getElementById("note-editor").value;
-  const res = await api(`/api/papers/${selectedPaper.paper_id}/notes/${currentNoteFile}`, { method: "PUT", body: content });
+  const res = await api(`/api/papers/${selectedPaper.paper_id}/notes/${currentNoteFile}`, {
+    method: "PUT",
+    body: content,
+    headers: { "Content-Type": "text/markdown" }
+  });
   if (res.error) { showToast("Failed to save note: " + res.error, "error"); return; }
   originalNoteContent = content;
   renderNoteContent(content, false);
