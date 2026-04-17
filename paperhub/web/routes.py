@@ -90,7 +90,7 @@ def add_tag(workspace: Workspace, paper_id: str, tag: str) -> tuple[dict[str, An
     if not tag or len(tag) > 50:
         return _error("Invalid tag", 400)
     try:
-        result = workspace.modify_tags(paper_id=paper_id, add=[tag], remove=[])
+        result = workspace.modify_tags(paper_id=paper_id, add=[tag], remove=[], project=None)
     except KeyError:
         return _error(f"Paper not found: {paper_id}", 404)
     return _json_response({"schema_version": 1, "tags": result.get("tags", [])})
@@ -98,7 +98,7 @@ def add_tag(workspace: Workspace, paper_id: str, tag: str) -> tuple[dict[str, An
 
 def remove_tag(workspace: Workspace, paper_id: str, tag: str) -> tuple[dict[str, Any], int]:
     try:
-        result = workspace.modify_tags(paper_id=paper_id, add=[], remove=[tag])
+        result = workspace.modify_tags(paper_id=paper_id, add=[], remove=[tag], project=None)
     except KeyError:
         return _error(f"Paper not found: {paper_id}", 404)
     return _json_response({"schema_version": 1, "tags": result.get("tags", [])})
