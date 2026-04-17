@@ -17,4 +17,4 @@ dependencies = [
 paperhub = "paperhub.cli:main"
 
 [tool.setuptools]
-packages = ["paperhub"]
+packages = ["paperhub", "paperhub.web"]
