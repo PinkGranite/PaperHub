@@ -95,12 +95,6 @@
   .pdf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--accent); color: white; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; text-decoration: none; }
   .pdf-btn:disabled { background: #bdbdbd; cursor: not-allowed; }
 
-  /* Status badge */
-  .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 12px; }
-  .status-unread { background: #fff8e1; color: #f57f17; }
-  .status-reading { background: #e3f2fd; color: var(--accent); }
-  .status-read { background: #e8f5e9; color: #2e7d32; }
-
   /* Toast */
   #toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #323232; color: white; border-radius: 4px; font-size: 13px; display: none; z-index: 1000; }
   #toast.success { background: #2e7d32; }
@@ -123,21 +117,6 @@
     <div class="sidebar-section">
       <h3>Projects</h3>
       <div id="projects-list"></div>
-    </div>
-
-    <div class="sidebar-section">
-      <h3>Reading Status</h3>
-      <div id="status-list">
-        <div class="sidebar-item" data-filter="status" data-value="inbox">
-          <span>📥 Inbox</span>
-        </div>
-        <div class="sidebar-item" data-filter="status" data-value="reading">
-          <span>📖 Reading</span>
-        </div>
-        <div class="sidebar-item" data-filter="status" data-value="read">
-          <span>✅ Read</span>
-        </div>
-      </div>
     </div>
 
     <div class="sidebar-section">
@@ -359,9 +338,6 @@ function renderPaperDetail() {
     ? `<button class="pdf-btn" data-paper-id="${escapeHtml(p.paper_id)}" onclick="openPdf(this.dataset.paperId)">📄 Open PDF</button>`
     : `<button class="pdf-btn" disabled title="PDF not available locally">📄 PDF not available</button>`;
 
-  const statusClass = { unread: "status-unread", reading: "status-reading", read: "status-read" }[p.status?.reading] || "status-unread";
-  const statusLabel = { unread: "📥 Unread", reading: "📖 Reading", read: "✅ Read" }[p.status?.reading] || "📥 Unread";
-
   container.innerHTML = `
     <div class="detail-title">${escapeHtml(p.title)}</div>
     <div class="detail-meta">${escapeHtml((p.authors || []).join(", "))} · ${p.year || "—"} ${p.venue ? `· ${escapeHtml(p.venue)}` : ""}</div>
@@ -380,10 +356,6 @@ function renderPaperDetail() {
         `).join("")}
         <input type="text" id="add-tag-input" placeholder="Add tag..." onkeydown="handleAddTag(event)">
       </div>
-    </div>
-    <div class="detail-section">
-      <h4>Status</h4>
-      <span class="status-badge ${statusClass}">${statusLabel}</span>
     </div>
     <div class="detail-section">
       ${pdfBtn}
