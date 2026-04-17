@@ -269,6 +269,7 @@ function renderSidebar() {
 
 function getFiltered() {
   return papers.filter(p => {
+    if (selectedProject && !(p.projects || []).includes(selectedProject)) return false;
     if (activeFilter.type === "project" && !(p.projects || []).includes(activeFilter.value)) return false;
     if (activeFilter.type === "status") {
       const paperStatus = p.status?.reading;
