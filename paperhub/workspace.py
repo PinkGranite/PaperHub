@@ -149,6 +149,25 @@ class Workspace:
             )
         return project_dir
 
+    def delete_project(self, project_slug: str) -> None:
+        """Delete a project and all its contents."""
+        self.require_initialized()
+        project_dir = self.projects_dir / slugify(project_slug)
+        if not project_dir.exists():
+            raise FileNotFoundError(f"Project not found: {project_slug}")
+
+        # Remove project directory
+        import shutil
+        shutil.rmtree(project_dir)
+
+        # Append sync event
+        self._append_sync_event(
+            operation="project.deleted",
+            artifact_type="project",
+            artifact_id=slugify(project_slug),
+            payload={"deleted_at": utc_now()},
+        )
+
     def paper_paths(self, paper_id: str) -> PaperPaths:
         paper_dir = self.library_dir / paper_id
         return PaperPaths(
@@ -618,6 +637,36 @@ class Workspace:
             payload=manifest_payload,
         )
         return note_path
+
+    def modify_paper_note(self, paper_id: str, filename: str, content: str) -> None:
+        """Modify a paper note and trigger sync."""
+        self.require_initialized()
+        paths = self.paper_paths(paper_id)
+        if not paths.paper_manifest.exists():
+            raise FileNotFoundError(f"Paper not found: {paper_id}")
+        if not filename.endswith(".md") or ".." in filename or "/" in filename:
+            raise ValueError("Invalid filename")
+
+        # Write the note
+        note_path = paths.notes_dir / filename
+        note_path.write_text(content, encoding="utf-8")
+
+        # Update paper manifest sync revision
+        manifest = read_data(paths.paper_manifest)
+        manifest["sync"]["revision"] += 1
+        manifest["sync"]["updated_at"] = utc_now()
+        write_data(paths.paper_manifest, manifest)
+
+        # Append sync event with updated notes manifest
+        manifest_payload = {k: v for k, v in manifest.items() if k != "sync"}
+        manifest_payload["workspace_name"] = self._workspace_name()
+        manifest_payload["notes"] = self._build_notes_manifest(paper_id)
+        self._append_sync_event(
+            operation="paper.note.updated",
+            artifact_type="paper",
+            artifact_id=paper_id,
+            payload=manifest_payload,
+        )
 
     def list_papers(self, *, project: str | None = None) -> list[dict[str, Any]]:
         """List papers, optionally filtered by project membership."""

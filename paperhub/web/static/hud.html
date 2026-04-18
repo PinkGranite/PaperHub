@@ -35,6 +35,15 @@
   .sidebar-item:hover { background: var(--border); }
   .sidebar-item.active { background: #e3f2fd; color: var(--accent); }
   .sidebar-item .count { margin-left: auto; font-size: 11px; color: var(--text-secondary); }
+  .btn-icon { width: 22px; height: 22px; border-radius: 4px; border: none; background: var(--accent); color: white; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .btn-icon:hover { background: #0d47a1; }
+  .project-item { display: flex; align-items: center; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .project-item:hover { background: var(--border); }
+  .project-item.active { background: #e3f2fd; color: var(--accent); }
+  .project-item .name { flex: 1; }
+  .project-item .delete-btn { opacity: 0; font-size: 12px; color: #c62828; padding: 2px 4px; }
+  .project-item:hover .delete-btn { opacity: 1; }
+  .project-item .delete-btn:hover { color: #ff5252; }
 
   /* Search */
   #search-box { padding: 10px 12px; border-bottom: 1px solid var(--border); }
@@ -99,13 +108,232 @@
   #toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; background: #323232; color: white; border-radius: 4px; font-size: 13px; display: none; z-index: 1000; }
   #toast.success { background: #2e7d32; }
   #toast.error { background: #c62828; }
+
+  /* Sync Progress Bar */
+  #sync-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.3); z-index: 1001; display: none; }
+  #sync-progress-bar { height: 100%; background: #4caf50; width: 0%; transition: width 0.3s ease; }
+  #sync-indicator { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  #sync-indicator.syncing { color: #fff; }
+  #sync-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; display: none; }
+  #sync-indicator.syncing #sync-spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Sync Debug Panel */
+  #sync-debug { position: fixed; top: 50px; right: 20px; width: 360px; max-height: 400px; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); z-index: 1002; display: none; overflow: hidden; }
+  #sync-debug.show { display: block; }
+  #sync-debug-header { padding: 12px 16px; background: var(--accent); color: #fff; font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  #sync-debug-close { background: none; border: none; color: #fff; cursor: pointer; font-size: 18px; line-height: 1; }
+  #sync-debug-body { padding: 12px 16px; max-height: 340px; overflow-y: auto; font-size: 12px; font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace; }
+
+  /* Workspace Setup - Full Screen Wizard */
+  #setup-screen { display: none; }
+  #setup-screen.show { display: block; }
+  .setup-wizard { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #fff; z-index: 2000; overflow-y: auto; }
+  .setup-wizard.active { display: flex; flex-direction: column; }
+  .wizard-header { background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%); color: #fff; padding: 32px 40px; }
+  .wizard-header h1 { font-size: 28px; font-weight: 600; margin: 0 0 8px 0; }
+  .wizard-header p { font-size: 15px; opacity: 0.9; margin: 0; }
+  .wizard-content { flex: 1; padding: 40px; max-width: 560px; margin: 0 auto; width: 100%; }
+  .wizard-step-indicator { display: flex; gap: 8px; margin-bottom: 32px; }
+  .wizard-step-dot { width: 10px; height: 10px; border-radius: 50%; background: #e0e0e0; }
+  .wizard-step-dot.active { background: #1565c0; }
+  .wizard-step-dot.completed { background: #2e7d32; }
+  .wizard-title { font-size: 22px; font-weight: 600; color: #212121; margin-bottom: 24px; }
+  .wizard-option { display: flex; align-items: center; padding: 20px 24px; border: 2px solid #e0e0e0; border-radius: 12px; margin-bottom: 16px; cursor: pointer; transition: all 0.2s; }
+  .wizard-option:hover { border-color: #1565c0; background: #f8f9fa; }
+  .wizard-option.selected { border-color: #1565c0; background: #e3f2fd; }
+  .wizard-option .option-icon { font-size: 32px; margin-right: 16px; }
+  .wizard-option .option-text { flex: 1; }
+  .wizard-option .option-title { font-size: 16px; font-weight: 600; color: #212121; }
+  .wizard-option .option-desc { font-size: 13px; color: #757575; margin-top: 4px; }
+  .wizard-option .option-check { width: 24px; height: 24px; border: 2px solid #e0e0e0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .wizard-option.selected .option-check { border-color: #1565c0; background: #1565c0; color: #fff; }
+  .wizard-form { margin-top: 24px; }
+  .wizard-form label { display: block; font-size: 13px; font-weight: 500; color: #424242; margin-bottom: 8px; }
+  .wizard-form input { width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.2s; box-sizing: border-box; }
+  .wizard-form input:focus { border-color: #1565c0; }
+  .wizard-form .input-group { margin-bottom: 20px; }
+  .wizard-form .input-hint { font-size: 12px; color: #757575; margin-top: 6px; }
+  .wizard-footer { padding: 24px 40px; border-top: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+  .wizard-footer button { padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .wizard-footer .btn-back { background: #fff; color: #424242; border: 2px solid #e0e0e0; }
+  .wizard-footer .btn-back:hover { background: #f5f5f5; }
+  .wizard-footer .btn-next { background: #1565c0; color: #fff; border: none; }
+  .wizard-footer .btn-next:hover { background: #0d47a1; }
+  .wizard-footer .btn-next:disabled { background: #bdbdbd; cursor: not-allowed; }
+  .wizard-error { background: #ffebee; color: #c62828; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; display: none; }
+  .wizard-error.show { display: block; }
+  .wizard-loading { display: none; align-items: center; gap: 12px; color: #757575; font-size: 14px; }
+  .wizard-loading.show { display: flex; }
+  .wizard-loading .spinner { width: 20px; height: 20px; border: 2px solid #e0e0e0; border-top-color: #1565c0; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .wizard-workspace-list { margin-top: 16px; }
+  .wizard-workspace-item { display: flex; align-items: center; padding: 16px 20px; border: 2px solid #e0e0e0; border-radius: 12px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s; }
+  .wizard-workspace-item:hover { border-color: #1565c0; background: #f8f9fa; }
+  .wizard-workspace-item.selected { border-color: #1565c0; background: #e3f2fd; }
+  .wizard-workspace-item .ws-name { font-size: 16px; font-weight: 600; color: #212121; }
+  .wizard-workspace-item .ws-date { font-size: 12px; color: #757575; margin-top: 4px; }
+  .wizard-workspace-item .ws-check { width: 24px; height: 24px; border: 2px solid #e0e0e0; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-left: auto; }
+  .wizard-workspace-item.selected .ws-check { border-color: #1565c0; background: #1565c0; color: #fff; }
+  .wizard-loading-ws { text-align: center; padding: 40px; color: #757575; }
+  #sync-debug-body .debug-line { padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+  #sync-debug-body .debug-line:last-child { border-bottom: none; }
+  #sync-debug-body .debug-step { color: var(--accent); font-weight: 600; }
+  #sync-debug-body .debug-error { color: #c62828; }
+  #sync-debug-body .debug-success { color: #2e7d32; }
+  #sync-debug-body .debug-info { color: #757575; }
+  #sync-debug-body .debug-detail { margin-left: 12px; color: #424242; white-space: pre-wrap; word-break: break-all; }
 </style>
 </head>
 <body>
 <div id="header">
   <h1>PaperHub HUD</h1>
   <span class="subtitle" id="workspace-name"></span>
-  <button id="extract-bib-btn" onclick="extractBibtex()" disabled style="margin-left:auto;background:#ccc;color:#888;border:none;padding:6px 12px;border-radius:4px;cursor:not-allowed;font-size:12px">Extract BibTeX</button>
+  <div id="sync-indicator" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+    <div id="sync-spinner"></div>
+    <button id="sync-btn" onclick="syncPush()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px">Sync</button>
+    <button id="pull-btn" onclick="syncPull()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px">Pull</button>
+    <button id="extract-bib-btn" onclick="extractBibtex()" disabled style="background:#ccc;color:#888;border:none;padding:6px 12px;border-radius:4px;cursor:not-allowed;font-size:12px">Extract BibTeX</button>
+  </div>
+</div>
+<div id="sync-progress"><div id="sync-progress-bar"></div></div>
+<div id="sync-debug">
+  <div id="sync-debug-header">
+    <span>Sync Details</span>
+    <button id="sync-debug-close" onclick="hideSyncDebug()">&times;</button>
+  </div>
+  <div id="sync-debug-body"></div>
+</div>
+
+<!-- Workspace Setup Wizard -->
+<div id="setup-screen">
+<!-- Step 1: Choose Local or Cloud -->
+<div id="wizard-step-1" class="setup-wizard active">
+  <div class="wizard-header">
+    <h1>Welcome to PaperHub</h1>
+    <p>Organize your research papers and sync across devices</p>
+  </div>
+  <div class="wizard-content">
+    <div class="wizard-step-indicator">
+      <div class="wizard-step-dot active"></div>
+      <div class="wizard-step-dot"></div>
+      <div class="wizard-step-dot"></div>
+    </div>
+    <div class="wizard-title">How would you like to store your papers?</div>
+
+    <div class="wizard-option" onclick="selectSetupType('local')">
+      <div class="option-icon">💻</div>
+      <div class="option-text">
+        <div class="option-title">Local Only</div>
+        <div class="option-desc">Store papers on this device. No cloud sync.</div>
+      </div>
+      <div class="option-check">✓</div>
+    </div>
+
+    <div class="wizard-option" onclick="selectSetupType('cloud')">
+      <div class="option-icon">☁️</div>
+      <div class="option-text">
+        <div class="option-title">Cloud Sync</div>
+        <div class="option-desc">Sync across devices using cloud storage</div>
+      </div>
+      <div class="option-check">✓</div>
+    </div>
+
+    <div id="cloud-config-wizard" class="wizard-form" style="display:none; margin-top: 24px;">
+      <div class="input-group">
+        <label>PostgreSQL DSN</label>
+        <input type="text" id="config-pg-dsn" placeholder="postgresql://user:pass@host:5432/dbname">
+        <div class="input-hint">Database connection string for metadata</div>
+      </div>
+      <div class="input-group">
+        <label>OSS Endpoint</label>
+        <input type="text" id="config-oss-endpoint" placeholder="oss-cn-beijing.aliyuncs.com">
+      </div>
+      <div class="input-group">
+        <label>OSS Bucket Name</label>
+        <input type="text" id="config-oss-bucket" placeholder="my-bucket">
+      </div>
+      <div class="input-group">
+        <label>OSS Access Key ID</label>
+        <input type="text" id="config-oss-key" placeholder="Access key ID">
+      </div>
+      <div class="input-group">
+        <label>OSS Access Key Secret</label>
+        <input type="password" id="config-oss-secret" placeholder="Access key secret">
+      </div>
+    </div>
+  </div>
+  <div class="wizard-footer">
+    <div></div>
+    <button class="btn-next" id="wizard-1-next" onclick="goToStep2()" disabled>Next</button>
+  </div>
+</div>
+
+<!-- Step 2: Create New or Sync -->
+<div id="wizard-step-2" class="setup-wizard">
+  <div class="wizard-header">
+    <h1>Workspace Setup</h1>
+    <p id="wizard-step-2-subtitle">Cloud sync enabled</p>
+  </div>
+  <div class="wizard-content">
+    <div class="wizard-step-indicator">
+      <div class="wizard-step-dot completed">✓</div>
+      <div class="wizard-step-dot active"></div>
+      <div class="wizard-step-dot"></div>
+    </div>
+    <div class="wizard-title">What would you like to do?</div>
+
+    <div class="wizard-option" onclick="selectAction('create')">
+      <div class="option-icon">✨</div>
+      <div class="option-text">
+        <div class="option-title">Create New Workspace</div>
+        <div class="option-desc">Start a fresh workspace with a new name</div>
+      </div>
+      <div class="option-check">✓</div>
+    </div>
+
+    <div class="wizard-option" onclick="selectAction('sync')">
+      <div class="option-icon">🔄</div>
+      <div class="option-text">
+        <div class="option-title">Sync Existing Workspace</div>
+        <div class="option-desc">Pull workspace data from the cloud</div>
+      </div>
+      <div class="option-check">✓</div>
+    </div>
+
+    <div id="workspace-name-section" class="wizard-form" style="display:none; margin-top: 24px;">
+      <div class="input-group">
+        <label>Workspace Name</label>
+        <input type="text" id="workspace-name-input" placeholder="my-research-workspace" maxlength="50">
+        <div class="input-hint">Use letters, numbers, dashes and underscores</div>
+      </div>
+    </div>
+  </div>
+  <div class="wizard-footer">
+    <button class="btn-back" onclick="goBackToStep1()">Back</button>
+    <button class="btn-next" id="wizard-2-next" onclick="handleSetupSubmit()" disabled>Create Workspace</button>
+  </div>
+</div>
+
+<!-- Step 3: Creating... -->
+<div id="wizard-step-3" class="setup-wizard">
+  <div class="wizard-header">
+    <h1>Sync from Cloud</h1>
+    <p>Select a workspace to sync</p>
+  </div>
+  <div class="wizard-content">
+    <div class="wizard-step-indicator">
+      <div class="wizard-step-dot completed">✓</div>
+      <div class="wizard-step-dot completed">✓</div>
+      <div class="wizard-step-dot active"></div>
+    </div>
+    <div id="cloud-workspace-list" class="wizard-workspace-list"></div>
+    <div id="wizard-step-3-error" class="wizard-error"></div>
+  </div>
+  <div class="wizard-footer">
+    <button class="btn-back" onclick="goBackToStep2()">Back</button>
+    <button class="btn-next" id="wizard-3-next" onclick="handleSyncFromCloud()" disabled>Sync from Cloud</button>
+  </div>
+</div>
 </div>
 
 <div id="app">
@@ -116,7 +344,10 @@
     </div>
 
     <div class="sidebar-section">
-      <h3>Projects</h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h3 style="margin: 0;">Projects</h3>
+        <button class="btn-icon" onclick="showCreateProjectModal()" title="New Project">+</button>
+      </div>
       <div id="projects-list"></div>
     </div>
 
@@ -136,6 +367,19 @@
 </div>
 
 <div id="toast"></div>
+
+<!-- Create Project Modal -->
+<div id="create-project-modal" class="modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 3000; align-items: center; justify-content: center;">
+  <div class="modal-content" style="background: white; padding: 24px; border-radius: 8px; width: 360px; max-width: 90%;">
+    <h3 style="margin: 0 0 16px 0; font-size: 16px;">Create New Project</h3>
+    <input type="text" id="new-project-name" placeholder="Project name" style="width: 100%; padding: 10px 12px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
+    <div id="create-project-error" style="color: #c62828; font-size: 12px; margin-top: 8px; display: none;"></div>
+    <div style="display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end;">
+      <button onclick="closeCreateProjectModal()" style="padding: 8px 16px; border-radius: 6px; border: 1px solid #e0e0e0; background: white; cursor: pointer;">Cancel</button>
+      <button onclick="handleCreateProject()" style="padding: 8px 16px; border-radius: 6px; border: none; background: #1565c0; color: white; cursor: pointer;">Create</button>
+    </div>
+  </div>
+</div>
 
 <script>
 // State
@@ -182,6 +426,21 @@ async function api(path, options = {}) {
 
 // Init
 async function init() {
+  // First check workspace status
+  const statusData = await api("/api/workspace/status");
+  if (!statusData.initialized) {
+    // Show setup screen, hide app
+    document.getElementById("setup-screen").classList.add("show");
+    document.getElementById("app").style.display = "none";
+    document.getElementById("header").style.display = "none";
+    return;
+  }
+
+  // Workspace is initialized, load the app
+  document.getElementById("setup-screen").classList.remove("show");
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("header").style.display = "flex";
+
   const [pdata, prdata, wdata] = await Promise.all([
     api("/api/papers"),
     api("/api/projects"),
@@ -200,6 +459,246 @@ async function init() {
   renderPaperList();
 }
 
+// Workspace Setup
+let currentSetupType = null; // 'local' or 'cloud'
+let currentAction = null; // 'create' or 'sync'
+
+function selectSetupType(type) {
+  currentSetupType = type;
+  document.querySelectorAll('#wizard-step-1 .wizard-option').forEach(b => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+
+  // Show/hide cloud config
+  const cloudConfig = document.getElementById('cloud-config-wizard');
+  cloudConfig.style.display = type === 'cloud' ? 'block' : 'none';
+
+  // Enable next button
+  document.getElementById('wizard-1-next').disabled = false;
+}
+
+function selectAction(action) {
+  currentAction = action;
+  document.querySelectorAll('#wizard-step-2 .wizard-option').forEach(b => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+
+  const nameSection = document.getElementById('workspace-name-section');
+  const submitBtn = document.getElementById('wizard-2-next');
+
+  if (action === 'create') {
+    nameSection.style.display = 'block';
+    submitBtn.textContent = 'Create Workspace';
+    submitBtn.disabled = !document.getElementById('workspace-name-input').value.trim();
+    // Re-bind to handleSetupSubmit for create
+    submitBtn.onclick = handleSetupSubmit;
+  } else {
+    nameSection.style.display = 'none';
+    submitBtn.textContent = 'Next';
+    submitBtn.disabled = false;
+    // For sync, go to step 3 and fetch workspace list
+    submitBtn.onclick = fetchWorkspaceList;
+  }
+}
+
+function goToStep2() {
+  document.getElementById('wizard-step-1').classList.remove('active');
+  document.getElementById('wizard-step-2').classList.add('active');
+  // Update subtitle based on setup type
+  const subtitle = document.getElementById('wizard-step-2-subtitle');
+  subtitle.textContent = currentSetupType === 'cloud' ? 'Cloud sync enabled' : 'Local workspace';
+  // Update step 2 title
+  document.querySelector('#wizard-step-2 .wizard-header h1').textContent =
+    currentSetupType === 'cloud' ? 'Cloud Workspace' : 'Local Workspace';
+}
+
+function goBackToStep1() {
+  document.getElementById('wizard-step-2').classList.remove('active');
+  document.getElementById('wizard-step-1').classList.add('active');
+}
+
+function goBackToStep2() {
+  document.getElementById('wizard-step-3').classList.remove('active');
+  document.getElementById('wizard-step-2').classList.add('active');
+}
+
+// Workspace name input validation
+document.getElementById('workspace-name-input').addEventListener('input', function() {
+  const btn = document.getElementById('wizard-2-next');
+  btn.disabled = !this.value.trim() || currentAction === 'sync';
+});
+
+// Handle "Create" action from step 2
+async function handleSetupSubmit() {
+  let name = document.getElementById('workspace-name-input').value.trim();
+  if (!name) {
+    showWizardError('Please enter a workspace name');
+    return;
+  }
+
+  if (!name.replace(/-/g, '').replace(/_/g, '').isalnum()) {
+    showWizardError('Name must be alphanumeric (dashes and underscores allowed)');
+    return;
+  }
+
+  // If cloud mode, need to write config first
+  if (currentSetupType === 'cloud') {
+    const config = {
+      pg_dsn: document.getElementById('config-pg-dsn').value.trim(),
+      oss_endpoint: document.getElementById('config-oss-endpoint').value.trim(),
+      oss_bucket: document.getElementById('config-oss-bucket').value.trim(),
+      oss_key: document.getElementById('config-oss-key').value.trim(),
+      oss_secret: document.getElementById('config-oss-secret').value.trim(),
+    };
+
+    if (!config.pg_dsn || !config.oss_endpoint || !config.oss_bucket || !config.oss_key || !config.oss_secret) {
+      showWizardError('Please fill in all cloud configuration fields');
+      return;
+    }
+
+    // Write env file
+    const envResult = await api('/api/workspace/write-env', {
+      method: 'POST',
+      body: config
+    });
+    if (envResult.error) {
+      showWizardError(envResult.error);
+      return;
+    }
+  }
+
+  // Disable button
+  const btn = document.getElementById('wizard-2-next');
+  btn.disabled = true;
+  hideWizardError();
+
+  try {
+    // Always use create endpoint for "Create" action
+    const data = await api('/api/workspace/create', { method: 'POST', body: { name } });
+    if (data.error) {
+      showWizardError(data.error);
+      btn.disabled = false;
+    } else {
+      // Success - reload to initialize the app
+      window.location.reload();
+    }
+  } catch (err) {
+    showWizardError('Failed to create workspace: ' + err.message);
+    btn.disabled = false;
+  }
+}
+
+// Fetch available workspaces from cloud and show in step 3
+async function fetchWorkspaceList() {
+  // First write env if cloud mode
+  if (currentSetupType === 'cloud') {
+    const config = {
+      pg_dsn: document.getElementById('config-pg-dsn').value.trim(),
+      oss_endpoint: document.getElementById('config-oss-endpoint').value.trim(),
+      oss_bucket: document.getElementById('config-oss-bucket').value.trim(),
+      oss_key: document.getElementById('config-oss-key').value.trim(),
+      oss_secret: document.getElementById('config-oss-secret').value.trim(),
+    };
+
+    if (!config.pg_dsn || !config.oss_endpoint || !config.oss_bucket || !config.oss_key || !config.oss_secret) {
+      showWizardError('Please fill in all cloud configuration fields');
+      return;
+    }
+
+    const envResult = await api('/api/workspace/write-env', {
+      method: 'POST',
+      body: config
+    });
+    if (envResult.error) {
+      showWizardError(envResult.error);
+      return;
+    }
+  }
+
+  // Transition to step 3
+  document.getElementById('wizard-step-2').classList.remove('active');
+  document.getElementById('wizard-step-3').classList.add('active');
+
+  // Show loading
+  const listEl = document.getElementById('cloud-workspace-list');
+  listEl.innerHTML = '<div class="wizard-loading-ws">Loading available workspaces...</div>';
+
+  try {
+    const data = await api('/api/workspaces/available');
+    if (data.error) {
+      showWizardError('Failed to load workspaces: ' + data.error);
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const workspaces = data.workspaces || [];
+    if (workspaces.length === 0) {
+      listEl.innerHTML = '<div class="wizard-loading-ws">No workspaces found in the cloud</div>';
+      return;
+    }
+
+    listEl.innerHTML = workspaces.map(ws => `
+      <div class="wizard-workspace-item" onclick="selectWorkspace('${ws.name}', this)">
+        <div>
+          <div class="ws-name">${ws.name}</div>
+          <div class="ws-date">Created: ${ws.created_at || 'Unknown'}</div>
+        </div>
+        <div class="ws-check">✓</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    showWizardError('Failed to load workspaces: ' + err.message);
+    listEl.innerHTML = '';
+  }
+}
+
+let selectedWorkspace = null;
+
+function selectWorkspace(name, el) {
+  selectedWorkspace = name;
+  document.querySelectorAll('.wizard-workspace-item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('wizard-3-next').disabled = false;
+}
+
+async function handleSyncFromCloud() {
+  if (!selectedWorkspace) {
+    showWizardError('Please select a workspace');
+    return;
+  }
+
+  const btn = document.getElementById('wizard-3-next');
+  btn.disabled = true;
+  hideWizardError();
+
+  try {
+    const data = await api('/api/workspace/join', { method: 'POST', body: { name: selectedWorkspace } });
+    if (data.error) {
+      showWizardError(data.error);
+      btn.disabled = false;
+    } else {
+      window.location.reload();
+    }
+  } catch (err) {
+    showWizardError('Failed to sync workspace: ' + err.message);
+    btn.disabled = false;
+  }
+}
+
+function showWizardError(message) {
+  const errEl = document.getElementById('wizard-step-3-error') || document.getElementById('wizard-error');
+  if (errEl) {
+    errEl.textContent = message;
+    errEl.classList.add('show');
+  }
+}
+
+function hideWizardError() {
+  const errEl = document.getElementById('wizard-step-3-error') || document.getElementById('wizard-error');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.remove('show');
+  }
+}
+
 function renderSidebar() {
   // Projects
   const pc = document.getElementById("projects-list");
@@ -209,8 +708,9 @@ function renderSidebar() {
     </div>
   `;
   pc.innerHTML = allPapersItem + projects.map(proj => `
-    <div class="sidebar-item" data-filter="project" data-value="${escapeHtml(proj.slug)}">
-      <span>🗂️ ${escapeHtml(proj.name || proj.slug)}</span>
+    <div class="project-item" data-filter="project" data-value="${escapeHtml(proj.slug)}">
+      <span class="name">🗂️ ${escapeHtml(proj.name || proj.slug)}</span>
+      <span class="delete-btn" onclick="event.stopPropagation(); deleteProject('${escapeHtml(proj.slug)}')" title="Delete project">✕</span>
     </div>
   `).join("");
 
@@ -678,12 +1178,298 @@ async function extractBibtex() {
   }
 }
 
+function setSyncIndicator(syncing, message = "") {
+  const indicator = document.getElementById("sync-indicator");
+  const spinner = document.getElementById("sync-spinner");
+  const syncBtn = document.getElementById("sync-btn");
+  const pullBtn = document.getElementById("pull-btn");
+  if (syncing) {
+    indicator.classList.add("syncing");
+    syncBtn.disabled = true;
+    pullBtn.disabled = true;
+    syncBtn.style.cursor = "not-allowed";
+    pullBtn.style.cursor = "not-allowed";
+  } else {
+    indicator.classList.remove("syncing");
+    syncBtn.disabled = false;
+    pullBtn.disabled = false;
+    syncBtn.style.cursor = "pointer";
+    pullBtn.style.cursor = "pointer";
+  }
+}
+
+function showSyncProgress(show) {
+  const bar = document.getElementById("sync-progress");
+  bar.style.display = show ? "block" : "none";
+}
+
+function setSyncProgress(percent) {
+  document.getElementById("sync-progress-bar").style.width = percent + "%";
+}
+
+function showSyncDebug() {
+  document.getElementById("sync-debug").classList.add("show");
+}
+
+function hideSyncDebug() {
+  document.getElementById("sync-debug").classList.remove("show");
+}
+
+function clearSyncDebug() {
+  document.getElementById("sync-debug-body").innerHTML = "";
+}
+
+function addSyncDebugLine(message, type = "info") {
+  const body = document.getElementById("sync-debug-body");
+  const line = document.createElement("div");
+  line.className = "debug-line";
+  const span = document.createElement("span");
+  span.className = "debug-" + type;
+  span.textContent = message;
+  line.appendChild(span);
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+}
+
+function addSyncDebugDetail(message) {
+  const body = document.getElementById("sync-debug-body");
+  const line = document.createElement("div");
+  line.className = "debug-line";
+  const detail = document.createElement("div");
+  detail.className = "debug-detail";
+  detail.textContent = message;
+  line.appendChild(detail);
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+}
+
+async function syncPush() {
+  setSyncIndicator(true);
+  showSyncProgress(true);
+  showSyncDebug();
+  clearSyncDebug();
+  setSyncProgress(10);
+  addSyncDebugLine("Starting sync...", "step");
+
+  // First get status
+  addSyncDebugLine("Fetching sync status...");
+  setSyncProgress(20);
+  try {
+    const statusData = await api("/api/sync/status");
+    if (statusData.error) {
+      addSyncDebugLine("Status fetch failed: " + statusData.error, "error");
+    } else {
+      addSyncDebugLine("Sync status:", "success");
+      addSyncDebugDetail("Pending: " + (statusData.pending_count || 0) + " items");
+      if (statusData.pending_operations && statusData.pending_operations.length > 0) {
+        addSyncDebugDetail("Operations: " + JSON.stringify(statusData.pending_operations, null, 2));
+      }
+    }
+  } catch (err) {
+    addSyncDebugLine("Status fetch error: " + err.message, "error");
+  }
+
+  setSyncProgress(40);
+  addSyncDebugLine("Pushing to cloud...");
+
+  try {
+    const data = await api("/api/sync/push", { method: "POST" });
+    setSyncProgress(100);
+
+    if (data.error) {
+      addSyncDebugLine("Sync failed!", "error");
+      // Parse error details
+      let errorMsg = data.error;
+      if (typeof errorMsg === "string" && errorMsg.includes("'details':")) {
+        addSyncDebugLine("Error details:", "error");
+        // Extract useful info from error
+        try {
+          const errObj = JSON.parse(errorMsg);
+          if (errObj.details) {
+            addSyncDebugDetail(errObj.details.substring(0, 500));
+          }
+        } catch {
+          addSyncDebugDetail(errorMsg.substring(0, 500));
+        }
+      } else {
+        addSyncDebugDetail(errorMsg);
+      }
+      showToast("Sync failed: " + (typeof data.error === "string" ? data.error.substring(0, 100) : JSON.stringify(data.error).substring(0, 100)), "error");
+    } else {
+      const pushed = data.pushed || 0;
+      addSyncDebugLine("Sync completed!", "success");
+      addSyncDebugDetail("Pushed: " + pushed + " items");
+      if (data.errors && data.errors.length > 0) {
+        addSyncDebugLine("Errors: " + data.errors.length, "error");
+        data.errors.forEach((e, i) => addSyncDebugDetail(i + ": " + JSON.stringify(e).substring(0, 200)));
+      }
+      showToast(`Synced ${pushed} items to cloud`, "success");
+    }
+  } catch (err) {
+    addSyncDebugLine("Sync failed: " + err.message, "error");
+    showToast("Sync failed: " + err.message, "error");
+  } finally {
+    setTimeout(() => {
+      showSyncProgress(false);
+      setSyncProgress(0);
+      setSyncIndicator(false);
+    }, 2000);
+  }
+}
+
+async function syncPull() {
+  setSyncIndicator(true);
+  showSyncProgress(true);
+  showSyncDebug();
+  clearSyncDebug();
+  setSyncProgress(10);
+  addSyncDebugLine("Starting pull...", "step");
+
+  setSyncProgress(30);
+  addSyncDebugLine("Pulling from cloud...");
+
+  try {
+    const data = await api("/api/sync/pull", { method: "POST" });
+    setSyncProgress(100);
+
+    if (data.error) {
+      addSyncDebugLine("Pull failed!", "error");
+      let errorMsg = data.error;
+      if (typeof errorMsg === "string" && errorMsg.includes("'details':")) {
+        addSyncDebugLine("Error details:", "error");
+        try {
+          const errObj = JSON.parse(errorMsg);
+          if (errObj.details) {
+            addSyncDebugDetail(errObj.details.substring(0, 500));
+          }
+        } catch {
+          addSyncDebugDetail(errorMsg.substring(0, 500));
+        }
+      } else {
+        addSyncDebugDetail(errorMsg);
+      }
+      showToast("Pull failed: " + (typeof data.error === "string" ? data.error.substring(0, 100) : JSON.stringify(data.error).substring(0, 100)), "error");
+    } else {
+      const pulled = data.pulled || {};
+      const total = Object.values(pulled).reduce((a, b) => a + b, 0);
+      addSyncDebugLine("Pull completed!", "success");
+      addSyncDebugDetail("Pulled: " + JSON.stringify(pulled));
+      if (data.skipped) {
+        addSyncDebugDetail("Skipped: " + JSON.stringify(data.skipped));
+      }
+      if (data.errors && data.errors.length > 0) {
+        addSyncDebugLine("Errors: " + data.errors.length, "error");
+        data.errors.forEach((e, i) => addSyncDebugDetail(i + ": " + JSON.stringify(e).substring(0, 200)));
+      }
+      showToast(`Pulled ${total} items from cloud`, "success");
+      // Refresh data after pull
+      await refreshData();
+    }
+  } catch (err) {
+    addSyncDebugLine("Pull failed: " + err.message, "error");
+    showToast("Pull failed: " + err.message, "error");
+  } finally {
+    setTimeout(() => {
+      showSyncProgress(false);
+      setSyncProgress(0);
+      setSyncIndicator(false);
+    }, 2000);
+  }
+}
+
+async function refreshData() {
+  const [pdata, prdata] = await Promise.all([
+    api("/api/papers"),
+    api("/api/projects"),
+  ]);
+  papers = pdata.papers || [];
+  projects = prdata.projects || [];
+  const tagSet = new Set();
+  papers.forEach(p => (p.tags || []).forEach(t => tagSet.add(t)));
+  allTags = [...tagSet].sort();
+  renderSidebar();
+  renderPaperList();
+  updateBibtexButton();
+}
+
 function showToast(message, type = "") {
   const toast = document.getElementById("toast");
   toast.textContent = message;
   toast.className = type;
   toast.style.display = "block";
   setTimeout(() => toast.style.display = "none", 3000);
+}
+
+// Project Modal Functions
+function showCreateProjectModal() {
+  const modal = document.getElementById("create-project-modal");
+  const input = document.getElementById("new-project-name");
+  const error = document.getElementById("create-project-error");
+  modal.style.display = "flex";
+  input.value = "";
+  input.focus();
+  error.style.display = "none";
+}
+
+function closeCreateProjectModal() {
+  document.getElementById("create-project-modal").style.display = "none";
+}
+
+async function handleCreateProject() {
+  const input = document.getElementById("new-project-name");
+  const error = document.getElementById("create-project-error");
+  const name = input.value.trim();
+
+  if (!name) {
+    error.textContent = "Project name is required";
+    error.style.display = "block";
+    return;
+  }
+
+  if (!name.replace(/-/g, "").replace(/_/g, "").isalnum()) {
+    error.textContent = "Name must be alphanumeric (dashes and underscores allowed)";
+    error.style.display = "block";
+    return;
+  }
+
+  try {
+    const data = await api("/api/projects", { method: "POST", body: { name } });
+    if (data.error) {
+      error.textContent = data.error;
+      error.style.display = "block";
+      return;
+    }
+    closeCreateProjectModal();
+    // Reload projects
+    const pdata = await api("/api/projects");
+    projects = pdata.projects || [];
+    renderSidebar();
+    showToast("Project created");
+  } catch (err) {
+    error.textContent = "Failed to create project: " + err.message;
+    error.style.display = "block";
+  }
+}
+
+async function deleteProject(slug) {
+  if (!confirm(`Delete project "${slug}"? This cannot be undone.`)) {
+    return;
+  }
+
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(slug)}`, { method: "DELETE" });
+    if (data.error) {
+      showToast("Failed to delete project: " + data.error);
+      return;
+    }
+    // Reload projects
+    const pdata = await api("/api/projects");
+    projects = pdata.projects || [];
+    renderSidebar();
+    showToast("Project deleted");
+  } catch (err) {
+    showToast("Failed to delete project: " + err.message);
+  }
 }
 
 function escapeHtml(text) {

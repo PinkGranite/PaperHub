@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Optional
 
 from ..workspace import Workspace
 from . import routes
@@ -15,8 +16,21 @@ from . import routes
 class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
     """Custom request handler with routing."""
 
-    workspace: Workspace
+    workspace_root: Path
     static_dir: Path
+
+    @property
+    def workspace(self) -> Optional[Workspace]:
+        """Lazy workspace initialization."""
+        if not hasattr(self, "_workspace"):
+            self._workspace = Workspace(self.workspace_root)
+        return self._workspace
+
+    def get_workspace(self) -> tuple[Optional[Workspace], bool]:
+        """Get workspace and whether it's initialized."""
+        ws = self.workspace
+        initialized = ws.config_path.exists() if ws else False
+        return ws, initialized
 
     def do_GET(self) -> None:
         import sys
@@ -42,7 +56,23 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
         self._send_response(m, status)
 
     def _dispatch(self, path: str, method: str) -> tuple[dict, int]:
-        ws = self.workspace
+        ws, initialized = self.get_workspace()
+
+        # Workspace setup routes (don't require initialized workspace)
+        if method == "GET" and re.match(r"^/api/workspace/status$", path):
+            return routes.workspace_status(self.workspace_root)
+        if method == "POST" and re.match(r"^/api/workspace/create$", path):
+            return routes.workspace_create(self.workspace_root, self._read_json())
+        if method == "GET" and re.match(r"^/api/workspaces/available$", path):
+            return routes.workspaces_available()
+        if method == "POST" and re.match(r"^/api/workspace/join$", path):
+            return routes.workspace_join(self.workspace_root, self._read_json())
+        if method == "POST" and re.match(r"^/api/workspace/write-env$", path):
+            return routes.workspace_write_env(self.workspace_root, self._read_json())
+
+        # Routes below require initialized workspace
+        if not initialized:
+            return {"error": "Workspace not initialized"}, 400
 
         if method == "GET" and re.match(r"^/api/papers$", path):
             return routes.list_papers(ws)
@@ -67,6 +97,11 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
             return routes.remove_tag(ws, m_del.group(1), m_del.group(2))
         if method == "GET" and re.match(r"^/api/projects$", path):
             return routes.list_projects(ws)
+        if method == "POST" and re.match(r"^/api/projects$", path):
+            return routes.create_project(ws, self._read_json())
+        m_del_proj = re.match(r"^/api/projects/([^/]+)$", path)
+        if method == "DELETE" and m_del_proj:
+            return routes.delete_project(ws, m_del_proj.group(1))
         m_proj = re.match(r"^/api/projects/([^/]+)/papers$", path)
         if method == "GET" and m_proj:
             return routes.get_project_papers(ws, m_proj.group(1))
@@ -87,6 +122,13 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
             return routes.delete_project_note(ws, m_note.group(1), m_note.group(2))
         if method == "GET" and re.match(r"^/api/workspace/info$", path):
             return routes.workspace_info(ws)
+        # Sync routes
+        if method == "GET" and re.match(r"^/api/sync/status$", path):
+            return routes.sync_status(ws)
+        if method == "POST" and re.match(r"^/api/sync/push$", path):
+            return routes.sync_push(ws)
+        if method == "POST" and re.match(r"^/api/sync/pull$", path):
+            return routes.sync_pull(ws)
         m_bib = re.match(r"^/api/extract/bib(?:/([^/]+))?$", path)
         if method == "GET" and m_bib:
             project = m_bib.group(1) if m_bib.group(1) else None
@@ -148,17 +190,21 @@ class HUDRequestHandler(http.server.BaseHTTPRequestHandler):
         print(f"[HUD] {args[0]}", file=sys.stderr)
 
 
-def run_server(ws: Workspace, *, host: str = "127.0.0.1", port: int = 8765) -> None:
+def run_server(workspace_root: Path, *, host: str = "127.0.0.1", port: int = 8765) -> None:
     static_dir = Path(__file__).parent / "static"
 
     class Handler(HUDRequestHandler):
         pass
 
-    Handler.workspace = ws
+    Handler.workspace_root = workspace_root
     Handler.static_dir = static_dir
+
+    # Check if workspace is initialized
+    ws = Workspace(workspace_root)
+    ws_status = "initialized" if ws.config_path.exists() else "not initialized"
 
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer((host, port), Handler) as httpd:
         print(f"PaperHub HUD running at http://{host}:{port}/", file=sys.stderr)
-        print(f"Workspace: {ws.root}", file=sys.stderr)
+        print(f"Workspace: {workspace_root} ({ws_status})", file=sys.stderr)
         httpd.serve_forever()
